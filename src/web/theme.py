@@ -44,8 +44,8 @@ TABLE_BUCKET_SIZE = 100  # $/MWh step size for the discrete table color scales
 #   white_text -- True when every band is dark enough for white cell text; False lets Plotly
 #                 pick dark or light text per cell
 PRICE_TABLES = {
-    # White (cheap) to dark blue (expensive), $20 steps.
-    'DAM': dict(edges=[-20, 0, 20, 40, 60, 80, 100, 120, 140], colors='Blues', white_text=False),
+    # White (cheap) to dark blue (expensive), $40 steps.
+    'DAM': dict(edges=[-40, 0, 40, 80, 120, 160, 200], colors='Blues', white_text=False),
     # Dark to a muted medium blue; edges from the last 90 days (long tails, 1 % of hours over $160).
     'RTM': dict(edges=[-20, 0, 20, 35, 50, 65, 85, 110, 150, 180],
                 colors=[[0, '#151d28'], [1, '#4f86bf']], white_text=True),
