@@ -52,13 +52,16 @@ def build_signal_panel(zone, tab_id):
         how = (f"{method}, the same run's forecasts, with the RT model's P10-P90 carried over"
                if method else "a model trained on DART itself")
         curve = build_forecast_fig(forecast, fmeta, series_label='Spread')
+        # Half-width column here: legend on top instead of eating the plot's width on the right.
+        curve.update_layout(legend=dict(orientation='h', x=0, y=1.02, yanchor='bottom'), margin=dict(r=20))
         curve_html = f"""
 <h3>DART forecast vs. the two most similar days</h3>
 {curve.to_html(full_html=False, include_plotlyjs=False, div_id=zid(f'{tab_id}-curve', zone))}
-<p class="caveat">The point forecast of DART is {how}. On the archive it beat a model trained on DART directly:
+<details class="explain"><summary>About this forecast</summary>
+<p>The point forecast of DART is {how}. On the archive it beat a model trained on DART directly:
 the sign right 62% of hours against 56%, and 1 MW following that sign made $8.4k against $5.7k over 68 days. The
 two similar days are the RT model's (closest on forecast load, wind and weather), shown with the DART that cleared
-on them. On a past day the actual DART is overlaid.</p>"""
+on them. On a past day the actual DART is overlaid.</p></details>"""
     bt = meta.get('backtest') or {}
 
     generated = pd.Timestamp(meta['generated_at']).tz_convert('-05:00').strftime('%Y-%m-%d %H:%M EST')
@@ -66,7 +69,6 @@ on them. On a past day the actual DART is overlaid.</p>"""
     note = f'Generated {generated}{vintage_label(meta)}'
     if missing:
         note += f' · {missing} of 24 target hours had incomplete inputs{missing_cols_label(meta)}'
-    note += ' · pick a past day in the Day bar to see that signal scored against what cleared'
 
     high = sig[sig['tier'] == 'high']
     medium = sig[sig['tier'] == 'medium']
@@ -127,32 +129,38 @@ on them. On a past day the actual DART is overlaid.</p>"""
     eval_days = bt.get('eval_days') or bt.get('days', '?')  # metas before the split scored the whole window
 
     return f"""
-<h2 id="{zid(f'{tab_id}-title', zone)}">Spread Signal (DART = DA − RT) - {meta.get('zone')} ({meta.get('target_date')})</h2>
+<h2 id="{zid(f'{tab_id}-title', zone)}" title="Pick a past day in the Day bar to see that signal scored against what cleared">Spread Signal (DART = DA − RT) - {meta.get('zone')} ({meta.get('target_date')})</h2>
 <p class="caveat" id="{zid(f'{tab_id}-note', zone)}">{note}</p>
 <div class="picks-box" id="{zid(f'{tab_id}-picks', zone)}"></div>
 {fig.to_html(full_html=False, include_plotlyjs=False, div_id=zid(f'{tab_id}-fig', zone))}
-<p class="caveat"><span class="swatch" style="background:{TIER_COLORS[('DART > 0', 'high')]}"></span>DART &gt; 0 high
+<p class="caveat legend-line"><span class="swatch" style="background:{TIER_COLORS[('DART > 0', 'high')]}"></span>DART &gt; 0 high
 <span class="swatch" style="background:{TIER_COLORS[('DART > 0', 'medium')]}"></span>DART &gt; 0 medium
 <span class="swatch" style="background:{TIER_COLORS[('DART < 0', 'high')]}"></span>DART &lt; 0 high
 <span class="swatch" style="background:{TIER_COLORS[('DART < 0', 'medium')]}"></span>DART &lt; 0 medium
 <span class="swatch" style="background:{TIER_COLORS['none']}"></span>no call</p>
-<p class="caveat">One bar per hour, its height the DART point forecast ($/MWh) and its color the call:
+<details class="explain"><summary>How to read this chart</summary>
+<p>One bar per hour, its height the DART point forecast ($/MWh) and its color the call:
 <span class="pos">green</span> for DART &gt; 0 (DA above RT, a virtual gen pays), <span class="neg">red</span> for DART &lt; 0
 (RT above DA, a virtual load pays); bright = high conviction, darker shade = medium, grey = no call. A red bar pointing up
-means the point forecast is slightly positive while calls like this one have paid on the negative side.</p>
-{curve_html}
+means the point forecast is slightly positive while calls like this one have paid on the negative side.</p></details>
+<div class="two-col">
+<div>
 <h3 id="{zid(f'{tab_id}-table-title', zone)}">Hour by hour</h3>
 <table class="naive-table signal-table">
   <thead><tr><th>Hour</th><th class="c stars-col">★</th><th class="num">DART fc</th><th class="num">P(DART &gt; 0)</th>
     <th class="num past-only">Actual DART</th><th class="c past-only">Result</th></tr></thead>
   <tbody id="{zid(f'{tab_id}-rows', zone)}"></tbody>
 </table>
-<p class="caveat"><strong>★ Top 5</strong>: the day's five hours to trade, ranked ★1 to ★5 (with less collateral, trade
+<details class="explain"><summary>How the ★ picks are chosen</summary>
+<p><strong>★ Top 5</strong>: the day's five hours to trade, ranked ★1 to ★5 (with less collateral, trade
 from ★1 down), each on the side of the DART forecast (<span class="pos">gen</span> above zero, <span class="neg">load</span>
 below): of the hours where the P(DART &gt; 0) classifier agrees with that side, the five with the largest forecast, none
 under $5 either way (so some days have fewer). On 106 days rebuilt walk-forward with the 9:00 inputs: $4.8–7.9/h at 1 MW,
 right 64–72% of the time in all four zones; days before 2026-10-31 were archived with three. Live record in the archive
-table below. <strong>Result</strong> (past days): 1 MW P&amp;L on the forecast's side, dimmed outside the picks.</p>
+table below. <strong>Result</strong> (past days): 1 MW P&amp;L on the forecast's side, dimmed outside the picks.</p></details>
+</div>
+<div>{curve_html}</div>
+</div>
 <details class="stats-block">
   <summary>Model record: last {eval_days} days out of sample and the archive</summary>
   <div class="stat-row">
@@ -197,13 +205,14 @@ table below. <strong>Result</strong> (past days): 1 MW P&amp;L on the forecast's
 """
 
 
-def scorecard_html(prefix, zone):
+def scorecard_rows(prefix, zone):
     """The out-of-sample record from data/forecast_scorecard{_ZONE}.json (src/forecast/scorecard.py):
-    every archived forecast scored against what cleared, per vintage. Unlike the backtest
-    tiles above it, this is what the model actually did on the days it was live for."""
+    every archived forecast scored against what cleared, one dict per vintage: live runs first,
+    and among them the pre-DAM 9:00 run (the one the bids are made with). Unlike the backtest,
+    this is what the model actually did on the days it was live for."""
     path = f'data/forecast_scorecard{zone_suffix(zone)}.json'
     if not os.path.exists(path):
-        return ''
+        return []
     with open(path, encoding='utf-8') as f:
         card = json.load(f)
     rows = []
@@ -211,6 +220,15 @@ def scorecard_html(prefix, zone):
         label = 'pre-DAM (9:00 run)' if vintage.startswith('pre_dam') else 'post-DAM (afternoon run)'
         if vintage.endswith('_reconstructed'):
             label += ', walk-forward reconstruction'
+        rows.append(dict(r, label=label, reconstructed=vintage.endswith('_reconstructed'),
+                         pre_dam=vintage.startswith('pre_dam')))
+    return sorted(rows, key=lambda r: (r['reconstructed'], not r['pre_dam']))
+
+
+def scorecard_html(prefix, rows):
+    """scorecard_rows as a list, one line per vintage."""
+    items = []
+    for r in rows:
         extra = ''
         if prefix == 'rtm' and r.get('baseline_rt_eq_dam_real_mae') is not None:
             extra = f" · RT = real DAM would score ${r['baseline_rt_eq_dam_real_mae']:.1f}"
@@ -221,11 +239,9 @@ def scorecard_html(prefix, zone):
             # Bands only exist since 2026-09-22, so say over how many days (older scorecards lack it).
             over = f" over the {r['band_n_days']} days with a band" if r.get('band_n_days') else ''
             band = f" · P10-P90 covered {r['band_p10_p90_coverage']:.0f}% of hours{over}"
-        rows.append(f"<li><b>{label}</b>: {r['n_days']} days archived, MAE ${r['mae']:.1f}, bias ${r['bias']:+.1f}{band}{extra}</li>")
-    if not rows:
-        return ''
-    return ('<div class="caveat"><b>Out-of-sample record</b> (archived forecasts vs. what cleared; '
-            'the honest number, updated daily):<ul>' + ''.join(rows) + '</ul></div>')
+        items.append(f"<li><b>{r['label']}</b>: {r['n_days']} days archived, MAE ${r['mae']:.1f}, "
+                     f"bias ${r['bias']:+.1f}{band}{extra}</li>")
+    return '<ul>' + ''.join(items) + '</ul>' if items else ''
 
 
 def build_forecast_tab(prefix, tab_id, series_label):
@@ -261,16 +277,30 @@ def build_forecast_panel(prefix, tab_id, series_label, zone):
     freshness_html = f'<p class="caveat" id="{note_id}">Generated {generated}{vintage_label(meta)}'
     if missing:
         freshness_html += f' · {missing} of 24 target hours had incomplete inputs{missing_cols_label(meta)}'
-    freshness_html += ' · pick a past day in the Day bar to see that forecast against what actually cleared</p>'
+    freshness_html += '</p>'
 
     recommended = meta.get('recommended_hour') or {}
-    confident_hour_label = (
-        f"Hour {recommended['hour']} (±${recommended['expected_error']:.1f})" if recommended.get('hour') else 'n/a'
-    )
+    confident_hour = f"HE{recommended['hour']}" if recommended.get('hour') else 'n/a'
+    confident_sub = f"expected error ±${recommended['expected_error']:.1f}" if recommended.get('hour') else ''
+
+    # The live record tile: the first live (not reconstructed) vintage of the scorecard.
+    record = scorecard_rows(prefix, zone)
+    live = next((r for r in record if not r['reconstructed']), None)
+    if live:
+        cover = (f" · P10-P90 covers {live['band_p10_p90_coverage']:.0f}%"
+                 if live.get('band_p10_p90_coverage') is not None else '')
+        live_tile = (f"<div class=\"stat-tile\"><div class=\"stat-label\">Live record, {live['label']}</div>"
+                     f"<div class=\"stat-value\">MAE ${live['mae']:.1f}</div>"
+                     f"<div class=\"stat-sub\">{live['n_days']} days · bias ${live['bias']:+.1f}{cover}</div></div>")
+    else:
+        live_tile = ''
+    record_html = (f'<details class="explain"><summary>Live record in detail (archived forecasts vs. what cleared)</summary>'
+                   f'{scorecard_html(prefix, record)}</details>') if record else ''
 
     analog_section_html = f"""
-<h3>Why this day? Tomorrow's forecast vs. the closest historical day{'s' if meta.get('analog_comparison_2') else ''}</h3>
-{analog_fig.to_html(full_html=False, include_plotlyjs=False, div_id=zid(f'{tab_id}-analog', zone))}""" if analog_fig else ''
+<details class="explain"><summary>Why this day? Tomorrow's forecast vs. the closest historical
+day{'s' if meta.get('analog_comparison_2') else ''}</summary>
+{analog_fig.to_html(full_html=False, include_plotlyjs=False, div_id=zid(f'{tab_id}-analog', zone))}</details>""" if analog_fig else ''
 
     # Directional track record (spread only -- DAM/RTM prices have no Long/Short to call):
     # the model's own backtest predictions scored exactly like the Trading Simulator scores a
@@ -318,16 +348,18 @@ def build_forecast_panel(prefix, tab_id, series_label, zone):
 </div>"""
 
     return f"""
-<h2 id="{zid(f'{tab_id}-title', zone)}">{series_label} Forecast - {meta.get('zone')} ({meta.get('target_date')})</h2>
+<h2 id="{zid(f'{tab_id}-title', zone)}" title="Pick a past day in the Day bar to see that forecast against what actually cleared">{series_label} Forecast - {meta.get('zone')} ({meta.get('target_date')})</h2>
 {freshness_html}
-<div class="stat-row">
-  <div class="stat-tile"><div class="stat-label">Model MAE ({backtest_days_label}d backtest)</div><div class="stat-value">{model_mae}</div></div>
-  <div class="stat-tile"><div class="stat-label">Naive baseline MAE</div><div class="stat-value">{naive_mae}</div></div>
-  <div class="stat-tile"><div class="stat-label">Most confident hour</div><div class="stat-value">{confident_hour_label}</div></div>
-</div>
-{scorecard_html(prefix, zone)}
-{track_section_html}
 {fig.to_html(full_html=False, include_plotlyjs=False, div_id=zid(f'{tab_id}-forecast', zone))}
+<div class="stat-row compact">
+  <div class="stat-tile"><div class="stat-label">Expected error ({backtest_days_label}d backtest)</div>
+    <div class="stat-value">MAE {model_mae}</div><div class="stat-sub">naive baseline {naive_mae}</div></div>
+  {live_tile}
+  <div class="stat-tile"><div class="stat-label">Most confident hour</div><div class="stat-value">{confident_hour}</div>
+    <div class="stat-sub">{confident_sub}</div></div>
+</div>
+{record_html}
+{track_section_html}
 {analog_section_html}
 """
 

@@ -11,14 +11,29 @@ function inHiddenPanel(el) {
 function lazyPlot(id, data, layout, config) {
   const el = document.getElementById(id);
   const tab = el && el.closest('.tab-content');
-  if (!tab || (tab.classList.contains('active') && !inHiddenPanel(el))) return Plotly['newPlot'](id, data, layout, config);  // not Plotly.newPlot: see the replace at the end
+  if (!tab || (tab.classList.contains('active') && !inHiddenPanel(el))) return plotNow(id, data, layout, config);
   PENDING_PLOTS[id] = [data, layout, config];
+}
+function plotNow(id, data, layout, config) {
+  // Plotly['newPlot'], not Plotly.newPlot: see the replace at the end of generar_web.py.
+  return Plotly['newPlot'](id, data, layout, config).then(gd => { wireTable(id); return gd; });
 }
 function drawPendingPlots(tabEl) {
   const ids = Object.keys(PENDING_PLOTS).filter(id => { const el = document.getElementById(id); return tabEl.contains(el) && !inHiddenPanel(el); });
-  ids.forEach(id => { const [d, l, c] = PENDING_PLOTS[id]; delete PENDING_PLOTS[id]; Plotly['newPlot'](id, d, l, c); });
+  ids.forEach(id => { const [d, l, c] = PENDING_PLOTS[id]; delete PENDING_PLOTS[id]; plotNow(id, d, l, c); });
   return ids;
 }
+// Spread Signal's chart column shrinks or grows with the hour table beside it (filled in by
+// JS after the chart is drawn, and wider on past days): refit the chart whenever it does.
+document.addEventListener('DOMContentLoaded', () => {
+  const ro = new ResizeObserver(entries => entries.forEach(e =>
+    e.target.querySelectorAll('.js-plotly-plot').forEach(gd => { if (gd.data) Plotly.Plots.resize(gd); })));
+  document.querySelectorAll('.two-col > div:last-child').forEach(col => ro.observe(col));
+});
+// A chart inside a closed <details> is drawn at Plotly's default size; fit it when it opens.
+document.addEventListener('toggle', e => {
+  if (e.target.open) e.target.querySelectorAll('.js-plotly-plot').forEach(gd => Plotly.Plots.resize(gd));
+}, true);
 function isDrawn(divId) {
   const gd = document.getElementById(divId);
   return !!(gd && gd.data);
@@ -40,7 +55,32 @@ function setDateBounds(hist) {
   const days = hist ? Object.keys(hist).sort() : [];
   dateInput.min = days.length ? days[0] : DAY_RANGE[0];
   dateInput.max = days.length && days[days.length - 1] > DAY_RANGE[1] ? days[days.length - 1] : DAY_RANGE[1];
+  updateDayArrows();
 }
+
+// The ◀ ▶ buttons beside the Day bar (and the ← → keys): move the day by n, within the
+// picker's min/max, and redraw everything as if the day had been picked by hand.
+function stepDay(n) {
+  const dateInput = document.getElementById('global-date');
+  const next = addDays(dateInput.value, n);
+  if (next < dateInput.min || next > dateInput.max) return;
+  dateInput.value = next;
+  applyAllFigs();
+}
+function updateDayArrows() {
+  const dateInput = document.getElementById('global-date');
+  const [prev, next] = document.querySelectorAll('.day-step');
+  if (!dateInput || !prev) return;
+  prev.disabled = dateInput.value <= dateInput.min;
+  next.disabled = dateInput.value >= dateInput.max;
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target.closest && e.target.closest('input, select, textarea')) return;  // those use the arrows themselves
+  e.preventDefault();
+  stepDay(e.key === 'ArrowLeft' ? -1 : 1);
+});
 // Show a predict tab's panel for forecastZone; returns the ids of the charts drawn just now.
 function showZonePanel(tab) {
   const tabEl = document.getElementById('tab-' + tab);
@@ -68,6 +108,7 @@ function showTab(name, btn) {
   const startDate = zoneLatest(name) || TAB_DATES[name];
   if (startDate && dateInput) dateInput.value = startDate;
   if (dateInput) setDateBounds(zoneHistory(name));
+  Object.keys(TABLE_CONFIGS).forEach(outlineTableDay);
   if (FORECAST_TABS[name]) applyForecastDate(name);
   if (name === 'spread-signal') applySignalDate();
 
@@ -115,6 +156,35 @@ function registerFig(divId, zonesList, datesList, tracesPerCombo, titlePrefix, y
 
 function registerTable(divId, zonesList) {
   TABLE_CONFIGS[divId] = zonesList;
+  wireTable(divId);  // the open tab's table may already be drawn by now
+}
+
+// Hourly tables: a click on a row picks that day in the Day bar, and the Day bar's day is
+// outlined (white) in every table. Runs once per table, as soon as it is both drawn and registered.
+function wireTable(divId) {
+  const gd = document.getElementById(divId);
+  if (!TABLE_CONFIGS[divId] || !isDrawn(divId) || gd.dataset.wired) return;
+  gd.dataset.wired = '1';
+  gd.classList.add('clickable-table');
+  gd.on('plotly_click', ev => {
+    const dateInput = document.getElementById('global-date');
+    const date = ev.points[0].y;
+    if (date < dateInput.min || date > dateInput.max) return;
+    dateInput.value = date;
+    applyAllFigs();
+  });
+  outlineTableDay(divId);
+}
+function outlineTableDay(divId) {
+  const gd = document.getElementById(divId);
+  if (!gd.dataset.wired) return;
+  const date = document.getElementById('global-date').value;
+  // The table's y axis is a date axis (Plotly reads the row labels as dates), so a row spans
+  // from noon the day before to noon of its own day.
+  const box = {type: 'rect', xref: 'paper', x0: 0, x1: 1, yref: 'y',
+               y0: addDays(date, -1) + ' 12:00', y1: date + ' 12:00',
+               line: {color: '#ffffff', width: 2.5}, fillcolor: 'rgba(0,0,0,0)'};
+  Plotly.relayout(divId, {shapes: gd.data[0].y.includes(date) ? [box] : []});
 }
 
 function addDays(dateStr, n) {
@@ -123,99 +193,185 @@ function addDays(dateStr, n) {
   return d.toISOString().slice(0, 10);
 }
 
-function zoneReferenceSeries(zoneData, date) {
-  // Mirrors dashboard_figures.py's _reference_series in JS: the selected day, the day before
-  // it, and the trailing 7-day average leading up to it, computed from a compact
-  // {date: [24 hourly values]} map instead of a pre-baked trace.
+function zonePriceView(zoneData, date) {
+  // Mirrors dashboard_figures.py's _price_view_traces in JS, from a compact
+  // {date: [24 hourly values]} map: the 7 days before `date` as each hour's min and max, the
+  // day before, the day itself, and the day's max and min hour.
   const prevDate = addDays(date, -1);
-  const hours = Array.from({length: 24}, (_, i) => i + 1);
   const dayVals = zoneData[date] || new Array(24).fill(null);
   const prevVals = zoneData[prevDate] || new Array(24).fill(null);
-  const sum = new Array(24).fill(0), count = new Array(24).fill(0);
+  const low = new Array(24).fill(null), high = new Array(24).fill(null);
   for (let i = 1; i <= 7; i++) {
     const row = zoneData[addDays(date, -i)];
     if (!row) continue;
-    for (let h = 0; h < 24; h++) { if (row[h] != null) { sum[h] += row[h]; count[h]++; } }
+    for (let h = 0; h < 24; h++) {
+      if (row[h] == null) continue;
+      if (low[h] == null || row[h] < low[h]) low[h] = row[h];
+      if (high[h] == null || row[h] > high[h]) high[h] = row[h];
+    }
   }
-  const avgVals = sum.map((s, h) => count[h] ? s / count[h] : null);
-  return {hours, dayVals, prevVals, avgVals, prevDate};
+  // On a tie the max goes to the later hour and the min to the earlier one, as Python's
+  // max/min over (price, hour) pairs do.
+  let maxH = -1, minH = -1;
+  for (let h = 0; h < 24; h++) {
+    const v = dayVals[h];
+    if (v == null) continue;
+    if (maxH < 0 || v >= dayVals[maxH]) maxH = h;
+    if (minH < 0 || v < dayVals[minH]) minH = h;
+  }
+  const extremes = maxH < 0 ? [] : [maxH, minH];
+  return {low, high, prevVals, dayVals, prevDate,
+          extremeX: extremes.map(h => h + 1), extremeY: extremes.map(h => dayVals[h])};
+}
+
+// Names of the traces switched off from the legend: they stay off when the day or zone
+// changes (each switch restyles the traces, which would otherwise turn them back on).
+function legendHidden(divId) {
+  return new Set(document.getElementById(divId).data.filter(t => t.visible === 'legendonly').map(t => t.name));
+}
+function shownUnlessHidden(names, hidden) {
+  return names.map(n => hidden.has(n) ? 'legendonly' : true);
 }
 
 // Charts compacted by compact_combos keep one trace group; COMBO_DATA[divId][i] holds the
-// [x, y, name(, bar colors)] of each trace for combination i (zone-major, then day). x is 0
-// when it is just hours 1..n.
+// [x, y, name(, bar colors(, bar base))] of each trace for combination i (zone-major, then
+// day). x is 0 when it is just hours 1..n.
 function showCombo(divId, comboIdx, offset) {
   const c = (COMBO_DATA[divId] || [])[comboIdx];
   if (!c) return;
   const idx = c.map((_, i) => offset + i);
   const xOf = t => t[0] === 0 ? t[1].map((_, i) => i + 1) : t[0];
-  Plotly.restyle(divId, {x: c.map(xOf), y: c.map(t => t[1]), name: c.map(t => t[2]), visible: c.map(() => true)}, idx);
+  const names = c.map(t => t[2]);
+  Plotly.restyle(divId, {x: c.map(xOf), y: c.map(t => t[1]), name: names,
+                         visible: shownUnlessHidden(names, legendHidden(divId))}, idx);
   const colored = c.map((t, i) => t[3] ? i : -1).filter(i => i >= 0);
   if (colored.length) Plotly.restyle(divId, {'marker.color': colored.map(i => c[i][3])}, colored.map(i => offset + i));
+  const based = c.map((t, i) => t[4] ? i : -1).filter(i => i >= 0);
+  if (based.length) Plotly.restyle(divId, {base: based.map(i => c[i][4])}, based.map(i => offset + i));
 }
 
-// Traces ahead of the 3 dynamic ones: one group once compacted, else one group per day.
+// Traces ahead of the dynamic ones: one group once compacted, else one group per day.
 function bakedCount(divId, cfg) {
   return COMBO_DATA[divId] ? cfg.tracesPerCombo : cfg.dates.length * cfg.tracesPerCombo;
 }
 
+// Indexes of the dynamic placeholder traces: everything after the baked ones.
+function dynamicIndexes(divId, cfg) {
+  const start = bakedCount(divId, cfg);
+  const total = document.getElementById(divId).data.length;
+  return Array.from({length: total - start}, (_, i) => start + i);
+}
+
 function showCompactZone(divId, cfg, zoneLabel, date) {
-  // Recomputes the 3 'dynamic' placeholder traces build_hourly_fig(compact_zones=True) added
-  // after the baked ones, and hides every baked trace so only the freshly-computed zone shows.
+  // Fills the 5 'dynamic' placeholder traces build_hourly_fig(compact_zones=True) added after
+  // the baked ones, and hides every baked trace so only the freshly-computed zone shows.
   const zoneData = COMPACT_ZONE_DATA[cfg.compactZoneData] && COMPACT_ZONE_DATA[cfg.compactZoneData][zoneLabel];
   if (!zoneData) return;
   const bakedTotal = bakedCount(divId, cfg);
-  const dynamicStart = bakedTotal;
-  const {hours, dayVals, prevVals, avgVals, prevDate} = zoneReferenceSeries(zoneData, date);
+  const hours = Array.from({length: 24}, (_, i) => i + 1);
+  const v = zonePriceView(zoneData, date);
+  const names = ['7d low', 'Last 7 days range', v.prevDate, date, 'Day max / min'];
+  const hidden = legendHidden(divId);
   Plotly.restyle(divId, {visible: new Array(bakedTotal).fill(false)},
                   Array.from({length: bakedTotal}, (_, i) => i));
   Plotly.restyle(divId, {
-    x: [hours, hours, hours],
-    y: [avgVals, prevVals, dayVals],
-    name: ['7d Average', prevDate, date],
-    visible: [true, true, true]
-  }, [dynamicStart, dynamicStart + 1, dynamicStart + 2]);
+    x: [hours, hours, hours, hours, v.extremeX],
+    y: [v.low, v.high, v.prevVals, v.dayVals, v.extremeY],
+    name: names,
+    visible: shownUnlessHidden(names, hidden)
+  }, dynamicIndexes(divId, cfg));
 }
 
 function showCompactSpreadZone(divId, cfg, zoneLabel, date) {
-  // Spread's dynamic placeholders are a different shape than the reference-series ones
-  // (DAM line, RTM line, spread bar -- not avg/prev/day of one series), and Spread doesn't
-  // carry its own compact data: it reads the DAM/RTM compact data already embedded for
-  // those tabs (see build_spread_detail_fig's compact_zones docstring) and derives the
-  // spread client-side instead of shipping a third copy of the same numbers.
+  // Mirrors dashboard_figures.py's _spread_traces for a zone that isn't pre-drawn. Spread
+  // carries no compact data of its own: it derives everything from the DAM/RTM compact data
+  // the DAM and RTM tabs already embed, instead of shipping a third copy of the same numbers.
   const damData = COMPACT_ZONE_DATA['dam'] && COMPACT_ZONE_DATA['dam'][zoneLabel];
   const rtmData = COMPACT_ZONE_DATA['rtm'] && COMPACT_ZONE_DATA['rtm'][zoneLabel];
   if (!damData || !rtmData) return;
-  const bakedTotal = bakedCount(divId, cfg);
-  const dynamicStart = bakedTotal;
+  const empty = new Array(24).fill(null);
+  const spreadOf = day => {
+    const d = damData[day] || empty, r = rtmData[day] || empty;
+    return d.map((v, h) => (v == null || r[h] == null) ? null : v - r[h]);
+  };
   const hours = Array.from({length: 24}, (_, i) => i + 1);
-  const damVals = damData[date] || new Array(24).fill(null);
-  const rtmVals = rtmData[date] || new Array(24).fill(null);
-  const spreadVals = hours.map((_, i) => (damVals[i] == null || rtmVals[i] == null) ? null : damVals[i] - rtmVals[i]);
+  const damVals = damData[date] || empty;
+  const rtmVals = rtmData[date] || empty;
+  const spreadVals = spreadOf(date);
   const barColors = spreadVals.map(v => v == null ? '/*__COLOR_MUTED__*/' : (v >= 0 ? '/*__COLOR_POSITIVE__*/' : '/*__COLOR_NEGATIVE__*/'));
+  // Each hour's spread min and max over the 7 days before.
+  const low = empty.slice(), high = empty.slice();
+  for (let i = 1; i <= 7; i++) {
+    spreadOf(addDays(date, -i)).forEach((v, h) => {
+      if (v == null) return;
+      if (low[h] == null || v < low[h]) low[h] = v;
+      if (high[h] == null || v > high[h]) high[h] = v;
+    });
+  }
+  const span = low.map((lo, h) => (lo == null || high[h] == null) ? null : high[h] - lo);
+  const bakedTotal = bakedCount(divId, cfg);
+  const dynamic = dynamicIndexes(divId, cfg);
+  const names = ['DAM', 'RTM', 'Spread, last 7 days range', 'Spread'];
+  const hidden = legendHidden(divId);
   Plotly.restyle(divId, {visible: new Array(bakedTotal).fill(false)},
                   Array.from({length: bakedTotal}, (_, i) => i));
   Plotly.restyle(divId, {
-    x: [hours, hours, hours], y: [damVals, rtmVals, spreadVals], visible: [true, true, true]
-  }, [dynamicStart, dynamicStart + 1, dynamicStart + 2]);
-  Plotly.restyle(divId, {'marker.color': [barColors]}, [dynamicStart + 2]);
+    x: [hours, hours, hours, hours], y: [damVals, rtmVals, span, spreadVals], base: [null, null, low, null],
+    visible: shownUnlessHidden(names, hidden)
+  }, dynamic);
+  Plotly.restyle(divId, {'marker.color': [barColors]}, [dynamic[3]]);
+}
+
+// Spread chart extras, read off whichever day is showing: a summary line over the spread
+// panel, and a shaded "RT pending" stretch for the hours that have DAM but no RT yet.
+function decorateSpread(divId) {
+  const gd = document.getElementById(divId);
+  if (!gd._spreadBase) {  // the panel titles and zero line the figure was built with
+    gd._spreadBase = {shapes: JSON.parse(JSON.stringify(gd.layout.shapes || [])),
+                      annotations: JSON.parse(JSON.stringify(gd.layout.annotations || []))};
+  }
+  const shown = gd.data.filter(t => t.visible === true);
+  const bars = shown.find(t => t.name === 'Spread');
+  const damLine = shown.find(t => t.name === 'DAM');
+  if (!bars || !damLine) return;
+  const lastHour = ys => ys.reduce((last, v, i) => v == null ? last : i + 1, 0);
+  const spread = bars.y.filter(v => v != null);
+  const lastRt = lastHour(bars.y), lastDam = lastHour(damLine.y);
+  const shapes = gd._spreadBase.shapes.slice();
+  const annotations = gd._spreadBase.annotations.slice();
+  const panelTop = gd._fullLayout.yaxis2.domain[1];
+  let summary = 'No RT yet for this day';
+  if (spread.length) {
+    const avg = spread.reduce((a, v) => a + v, 0) / spread.length;
+    const above = spread.filter(v => v > 0).length;
+    summary = 'Avg spread ' + (avg >= 0 ? '+' : '−') + '$' + Math.abs(avg).toFixed(1) +
+              '  ·  DAM above RT in ' + above + ' of ' + spread.length + ' hours';
+  }
+  annotations.push({text: summary, xref: 'paper', yref: 'paper', x: 1, y: panelTop, xanchor: 'right',
+                    yanchor: 'bottom', showarrow: false, font: {size: 12, color: '#ddd'}});
+  if (lastRt < lastDam) {
+    shapes.push({type: 'rect', xref: 'x', yref: 'paper', x0: lastRt + 0.5, x1: lastDam + 0.5, y0: 0, y1: 1,
+                 fillcolor: 'rgba(255,255,255,0.04)', line: {width: 0}, layer: 'below'});
+    annotations.push({text: 'RT pending', xref: 'x', yref: 'paper', x: (lastRt + lastDam + 1) / 2, y: 1,
+                      yanchor: 'top', showarrow: false, font: {size: 11, color: '#888'}});
+  }
+  Plotly.relayout(divId, {shapes: shapes, annotations: annotations});
 }
 
 function showBakedZone(divId, cfg, dateIdx) {
-  // Restores the default zone's own pre-baked trace for the selected day, and hides the 3
+  // Restores the default zone's own pre-baked traces for the selected day, and hides the
   // dynamic placeholder traces in case a non-default zone had them showing.
+  const dynamic = dynamicIndexes(divId, cfg);
   if (COMBO_DATA[divId]) {
     showCombo(divId, dateIdx, 0);
-    const n = cfg.tracesPerCombo;
-    Plotly.restyle(divId, {visible: [false, false, false]}, [n, n + 1, n + 2]);
-    return;
+  } else {
+    const bakedTotal = cfg.dates.length * cfg.tracesPerCombo;
+    const visible = new Array(bakedTotal).fill(false);
+    const base = dateIdx * cfg.tracesPerCombo;
+    for (let k = 0; k < cfg.tracesPerCombo; k++) visible[base + k] = true;
+    Plotly.restyle(divId, {visible: visible}, Array.from({length: bakedTotal}, (_, i) => i));
   }
-  const bakedTotal = cfg.dates.length * cfg.tracesPerCombo;
-  const visible = new Array(bakedTotal).fill(false);
-  const base = dateIdx * cfg.tracesPerCombo;
-  for (let k = 0; k < cfg.tracesPerCombo; k++) visible[base + k] = true;
-  Plotly.restyle(divId, {visible: visible}, Array.from({length: bakedTotal}, (_, i) => i));
-  Plotly.restyle(divId, {visible: [false, false, false]}, [bakedTotal, bakedTotal + 1, bakedTotal + 2]);
+  Plotly.restyle(divId, {visible: dynamic.map(() => false)}, dynamic);
 }
 
 function applyFigSelection(divId) {
@@ -244,6 +400,7 @@ function applyFigSelection(divId) {
     } else {
       showCompactZone(divId, cfg, zoneLabel, dateSel.value);
     }
+    if (cfg.compactKind === 'spread') decorateSpread(divId);
     return; // DAM/RTM/Spread titles are already hidden (show_title=False) and have no per-zone y-axis unit
   }
 
@@ -374,6 +531,8 @@ function renderWeatherContext() {
 }
 
 function applyAllFigs() {
+  updateDayArrows();
+  Object.keys(TABLE_CONFIGS).forEach(outlineTableDay);
   Object.keys(FIG_CONFIGS).forEach(applyFigSelection);
   updateSupplyTiles();
   renderWeatherContext();
@@ -486,7 +645,6 @@ function applySignalDate() {
     const done = pickPnl.filter(v => v != null);
     if (done.length) text += ' · top ' + done.length + ': ' + done.filter(v => v > 0).length + '/' + done.length + ' right, $' + done.reduce((a, v) => a + v, 0).toFixed(0);
   } else if (date === latest) {
-    text += ' · pick a past day in the Day bar to see that signal scored against what cleared';
   }
   note.textContent = text;
 }
@@ -541,7 +699,7 @@ function applyForecastDate(tab) {
     const mae = pairs.reduce((s, [p, a]) => s + Math.abs(p - a), 0) / pairs.length;
     text += ' · realized MAE $' + mae.toFixed(1) + ' over ' + pairs.length + ' cleared hours';
   }
-  note.textContent = text + (isLive ? ' · pick a past day in the Day bar to see that forecast against what actually cleared' : '');
+  note.textContent = text;
 }
 
 function applyZoneChange() {
@@ -554,6 +712,7 @@ function applyZoneChange() {
     const hist = zoneHistory(currentTab), dateInput = document.getElementById('global-date');
     setDateBounds(hist);
     if (!hist[dateInput.value]) dateInput.value = zoneLatest(currentTab) || dateInput.value;
+    updateDayArrows();
     if (FORECAST_TABS[currentTab]) applyForecastDate(currentTab);
     if (currentTab === 'spread-signal') applySignalDate();
     return;
@@ -588,4 +747,4 @@ function copyTableTSV(btn, plotlyDivId) {
 
 // This script block runs before the body, so the tiles it fills don't exist yet -- they start
 // as empty shells and get their first paint once the DOM is up.
-document.addEventListener('DOMContentLoaded', () => { updateSupplyTiles(); renderWeatherContext(); if (SIGNAL_BASE[forecastZone]) renderSignalTable(SIGNAL_BASE[forecastZone].latest); });
+document.addEventListener('DOMContentLoaded', () => { updateDayArrows(); updateSupplyTiles(); renderWeatherContext(); if (SIGNAL_BASE[forecastZone]) renderSignalTable(SIGNAL_BASE[forecastZone].latest); });

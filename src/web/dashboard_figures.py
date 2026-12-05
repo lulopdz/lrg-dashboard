@@ -12,7 +12,10 @@ from dashboard_data import (
     DAY_OPTION_STRS, DAY_OPTIONS, DEFAULT_ZONE, SELECTABLE_DATE_STRS, TABLE_DAYS,
     dam, default_date_idx, default_idx, rtm, table_start_date, today_date, zones,
 )
-from theme import COLORS, PROFILE_HEIGHT, SPREAD_HEIGHT, TABLE_BUCKET_SIZE, TABLE_ROW_HEIGHT, TIER_COLORS
+from theme import (
+    COLORS, PRICE_TABLE_NEGATIVE, PROFILE_HEIGHT, SPREAD_TABLE, SPREAD_HEIGHT,
+    TABLE_BUCKET_SIZE, TABLE_ROW_HEIGHT, TIER_COLORS,
+)
 
 
 def hour_xaxis(**extra):
@@ -60,7 +63,7 @@ def _plain(values, digits=None):
 def compact_combos(fig, traces_per_combo, n_extra=0):
     """Shrink a figure built the 'one hidden trace group per (zone, day)' way -- every builder
     here that follows the Day picker -- down to the single group that starts visible, and
-    return every group's data as [[x, y, name(, bar colors)] per trace] per combination, in the
+    return every group's data as [[x, y, name(, bar colors(, bar base))] per trace] per combination, in the
     same order the page's JS indexes them (zone-major, then day). The page swaps a combination
     in with Plotly.restyle (showCombo) instead of toggling visibility across hundreds of
     pre-built traces: each trace's styling is written once instead of once per day, which was
@@ -79,8 +82,11 @@ def compact_combos(fig, traces_per_combo, n_extra=0):
         x, y = _plain(t.x), _plain(t.y, 1)
         entry = [0 if x == list(range(1, len(y) + 1)) and x else x, y, t.name]
         colors = t.marker.color if 'marker' in t else None
-        if isinstance(colors, (list, tuple)):
-            entry.append(list(colors))
+        base = t.base if 'base' in t else None  # a floating bar's bottoms (Spread's 7-day range)
+        if isinstance(colors, (list, tuple)) or isinstance(base, (list, tuple)):
+            entry.append(list(colors) if isinstance(colors, (list, tuple)) else None)
+        if isinstance(base, (list, tuple)):
+            entry.append(_plain(base, 1))
         return entry
 
     combos = [[pack(t) for t in g] for g in groups]
@@ -100,23 +106,98 @@ def discrete_colorscale(zmin, zmax, palette, bucket_size=TABLE_BUCKET_SIZE):
     return scale
 
 
-def discrete_diverging_colorscale(n_per_side=3, neg_palette='Reds', pos_palette='Greens'):
-    """Strictly red (negative) / green (positive) -- no yellow midpoint -- n_per_side shades each."""
-    shades = [i / (n_per_side - 1) * 0.6 + 0.3 for i in range(n_per_side)] if n_per_side > 1 else [0.6]
-    neg_colors = list(reversed(pcolors.sample_colorscale(neg_palette, shades)))  # dark -> light, left to right
-    pos_colors = pcolors.sample_colorscale(pos_palette, shades)  # light -> dark, left to right
-    colors = neg_colors + pos_colors
-    n_buckets = len(colors)
+def price_table_colorscale(table):
+    """A DAM/RTM table scale from a theme.PRICE_TABLES entry: one flat colour per band of its
+    edges, negative prices in PRICE_TABLE_NEGATIVE and the rest stepping through its colors.
+    Returns the Heatmap settings: colorscale, zmin, zmax, cell text colour and colorbar ticks
+    at the band edges."""
+    edges = table['edges']
+    zmin, zmax = edges[0], edges[-1]
+    n_positive = len(edges) - 2  # bands from 0 up
+    colors = [PRICE_TABLE_NEGATIVE] + pcolors.sample_colorscale(
+        table['colors'], [i / (n_positive - 1) for i in range(n_positive)])
     scale = []
-    for i, color in enumerate(colors):
-        scale.append([i / n_buckets, color])
-        scale.append([(i + 1) / n_buckets, color])
-    return scale
+    for color, lo, hi in zip(colors, edges[:-1], edges[1:]):
+        scale.append([(lo - zmin) / (zmax - zmin), color])
+        scale.append([(hi - zmin) / (zmax - zmin), color])
+    ticks = edges[1:-1]
+    labels = [f'${t}' for t in ticks]
+    labels[-1] += '+'
+    textfont = dict(size=11, color='white') if table['white_text'] else dict(size=11)
+    return dict(colorscale=scale, zmin=zmin, zmax=zmax, textfont=textfont,
+                colorbar=dict(tickvals=ticks, ticktext=labels))
+
+
+def _dollars(v):
+    return f'-${-v}' if v < 0 else f'${v}'
+
+
+def spread_table_colorscale():
+    """The Spread table scale from theme.SPREAD_TABLE: one flat colour per band of its edges,
+    reds below zero (darkest at the far end) and greens above. Returns the Heatmap settings:
+    colorscale, zmin, zmax and colorbar ticks at the band edges."""
+    edges = SPREAD_TABLE['edges']
+    zmin, zmax = edges[0], edges[-1]
+    n_side = (len(edges) - 1) // 2
+    lo, hi = SPREAD_TABLE['palette_range']
+    shades = [lo + (hi - lo) * i / (n_side - 1) for i in range(n_side)]  # light -> dark
+    colors = (list(reversed(pcolors.sample_colorscale(SPREAD_TABLE['negative'], shades)))
+              + pcolors.sample_colorscale(SPREAD_TABLE['positive'], shades))
+    scale = []
+    for color, a, b in zip(colors, edges[:-1], edges[1:]):
+        scale.append([(a - zmin) / (zmax - zmin), color])
+        scale.append([(b - zmin) / (zmax - zmin), color])
+    ticks = edges[1:-1]
+    labels = [_dollars(t) for t in ticks]
+    labels[0], labels[-1] = labels[0] + ' or less', labels[-1] + '+'
+    return dict(colorscale=scale, zmin=zmin, zmax=zmax, colorbar=dict(tickvals=ticks, ticktext=labels))
+
+
+PRICE_VIEW_TRACES = 5  # traces per day in build_hourly_fig(price_view=True); see _price_view_traces
+
+
+def _price_view_traces(low, high, prev, day, prev_name, day_name, visible, colors):
+    """The DAM/RTM profile for one day, from plain 24-hour lists (None = no data), in this order:
+    1-2. the 7 days before the day, each hour's min and max, as a shaded band;
+    3.   the day before (dashed);
+    4.   the day itself;
+    5.   the day's most expensive and cheapest hour, labelled with their price.
+    The page's JS (showCompactZone in dashboard.js) builds the same 5 traces for the zones
+    that aren't pre-drawn, so keep the two in step. Empty lists give the empty placeholders.
+    colors is a theme.PRICE_VIEW_COLORS entry."""
+    hours = list(range(1, 25)) if day or low else []
+    known = [(v, h) for h, v in zip(hours, day) if v is not None]
+    extremes = [max(known), min(known)] if known else []  # (price, hour) of the max, then the min
+    return [
+        go.Scatter(x=hours, y=low, name='7d low', mode='lines', line=dict(width=0),
+                   showlegend=False, visible=visible, hovertemplate='7d low: %{y:.1f}<extra></extra>'),
+        go.Scatter(x=hours, y=high, name='Last 7 days range', mode='lines', line=dict(width=0),
+                   fill='tonexty', fillcolor=colors['band'], visible=visible,
+                   hovertemplate='7d high: %{y:.1f}<extra></extra>'),
+        go.Scatter(x=hours, y=prev, name=prev_name, mode='lines+markers',
+                   line=dict(color=colors['prev'], dash='dash'),
+                   marker=dict(size=7, color=colors['prev'], line=dict(width=1.5, color=COLORS['ring'])),
+                   visible=visible),
+        go.Scatter(x=hours, y=day, name=day_name, mode='lines+markers',
+                   line=dict(color=colors['day'], width=3),
+                   marker=dict(size=8, line=dict(width=2, color=COLORS['ring'])), visible=visible),
+        go.Scatter(x=[h for _, h in extremes], y=[v for v, _ in extremes], name='Day max / min',
+                   mode='markers+text', texttemplate='$%{y:.1f}', textposition=['top center', 'bottom center'],
+                   textfont=dict(size=12, color=colors['day']),
+                   marker=dict(size=14, color='rgba(0,0,0,0)', line=dict(width=2, color=colors['day'])),
+                   showlegend=False, hoverinfo='skip', visible=visible),
+    ]
+
+
+def _hour_list(day_df, value_col):
+    """A day's rows as a plain 24-hour list, None where an hour is missing."""
+    s = day_df.set_index('hour')[value_col].reindex(range(1, 25))
+    return [None if pd.isna(v) else float(v) for v in s]
 
 
 def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis_title='Price ($/MWh)',
                       zones_list=None, default_zone_idx=None, polished=False, default_day_idx=None,
-                      compact_zones=False, context=False, unit=None):
+                      compact_zones=False, context=False, unit=None, price_view=None):
     """One zone-selector + the shared 'Day' selector both drive trace visibility via JS.
     location_col/value_col let this be reused for non-price datasets (e.g. Wind Forecast's
     'zone'/'generation_forecast') without duplicating the trace-building logic.
@@ -132,8 +213,12 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
     Cuts this figure's embedded data by roughly (zones - 1) / zones.
     context=True adds the 7-day range band and the hour-to-hour ramp panel (as in
     build_wide_hourly_fig); unit labels the ramp axis. Not with compact_zones: its JS-filled
-    placeholder traces only know the 3 reference lines."""
+    placeholder traces only know the 3 reference lines.
+    price_view (DAM and RTM: a theme.PRICE_VIEW_COLORS entry) draws _price_view_traces instead: the 7-day min-max band in
+    place of the 7d-average line, plus the day's max and min labelled. compact_zones needs it:
+    its placeholders are the price_view traces, which the JS fills in."""
     assert not (context and compact_zones), 'context traces are not supported with compact_zones'
+    assert price_view or not compact_zones, 'compact_zones placeholders are the price_view traces'
     zones_list = zones_list if zones_list is not None else zones
     default_zone_idx = default_zone_idx if default_zone_idx is not None else default_idx
     default_day_idx = default_day_idx if default_day_idx is not None else default_date_idx
@@ -149,6 +234,14 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
         for di, date in enumerate(DAY_OPTIONS):
             visible = di == default_day_idx if compact_zones else (zi == default_zone_idx and di == default_day_idx)
             day_z, prev_z, avg_z, prev_date = _reference_series(df_zone, zone_dates, value_col, date)
+            if price_view:
+                rng = _week_range(df_zone, zone_dates, value_col, date)
+                low = [None if pd.isna(v) else float(v) for v in rng['min']]
+                high = [None if pd.isna(v) else float(v) for v in rng['max']]
+                fig.add_traces(_price_view_traces(low, high, _hour_list(prev_z, value_col),
+                                                  _hour_list(day_z, value_col), str(prev_date), str(date), visible,
+                                                  price_view))
+                continue
             if context:
                 fig.add_traces(_range_band_traces(df_zone, zone_dates, value_col, date, visible, zone))
 
@@ -174,27 +267,9 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
                 fig.add_trace(_ramp_bar_trace(day_z, value_col, visible, zone))
 
     if compact_zones:
-        # Same 3 mark specs as above (avg/prev/today), empty and hidden until the page's JS
-        # (applyFigSelection -> showCompactZone) restyles their x/y/name for whichever
-        # non-default zone is currently selected.
-        fig.add_trace(go.Scatter(
-            x=[], y=[], name='7d Average', mode='lines',
-            line=dict(color=COLORS['avg'] if polished else COLORS['avg_legacy'], dash='dot', width=1.5 if polished else 2),
-            visible=False
-        ))
-        fig.add_trace(go.Scatter(
-            x=[], y=[], mode='lines+markers',
-            line=dict(color=COLORS['prev_day'] if polished else COLORS['prev_day_legacy'], dash='dash'),
-            marker=dict(size=7, line=dict(width=1.5, color=COLORS['ring'])) if polished else {},
-            visible=False
-        ))
-        fig.add_trace(go.Scatter(
-            x=[], y=[], mode='lines+markers',
-            line=dict(color=COLORS['dam'], width=3),
-            marker=dict(size=8, line=dict(width=2, color=COLORS['ring'])) if polished else {},
-            fill='tozeroy' if polished else None, fillcolor='rgba(52,152,219,0.08)' if polished else None,
-            visible=False
-        ))
+        # The same 5 traces, empty and hidden until the page's JS (applyFigSelection ->
+        # showCompactZone) fills them in for whichever non-default zone is selected.
+        fig.add_traces(_price_view_traces([], [], [], [], '', '', visible=False, colors=price_view))
 
     xaxis = hour_xaxis()
     if polished:
@@ -224,74 +299,87 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
     return fig
 
 
+SPREAD_TRACES = 4  # traces per day in build_spread_detail_fig; see _spread_traces
+
+
+def _spread_traces(dam_day, rtm_day, low, high, visible):
+    """The Spread chart for one day, from plain 24-hour lists (None = no data), in this order:
+    1-2. DAM and RTM prices (top panel);
+    3.   each hour's spread min-max over the 7 days before, as a wide faint bar from min to max
+         (bottom panel). Starts hidden ('legendonly'): its legend entry turns it on, and the
+         spread axis then stretches to fit it;
+    4.   the spread DAM - RTM as narrower bars on top of it, green above zero and red below.
+    The page's JS (showCompactSpreadZone in dashboard.js) builds the same 4 traces for the
+    zones that aren't pre-drawn, so keep the two in step. Empty lists give the placeholders."""
+    hours = list(range(1, 25)) if dam_day or rtm_day else []
+    spread = [None if d is None or r is None else d - r for d, r in zip(dam_day, rtm_day)]
+    colors = [COLORS['muted'] if v is None else COLORS['positive'] if v >= 0 else COLORS['negative'] for v in spread]
+    span = [None if lo is None or hi is None else hi - lo for lo, hi in zip(low, high)]
+    marker = dict(size=7, line=dict(width=1.5, color=COLORS['ring']))
+    return [
+        go.Scatter(x=hours, y=dam_day, name='DAM', mode='lines+markers', line=dict(color=COLORS['dam'], width=2.5),
+                   marker=marker, visible=visible, xaxis='x', yaxis='y'),
+        go.Scatter(x=hours, y=rtm_day, name='RTM', mode='lines+markers', line=dict(color=COLORS['rtm'], width=2.5),
+                   marker=marker, visible=visible, xaxis='x', yaxis='y'),
+        go.Bar(x=hours, y=span, base=low, name='Spread, last 7 days range', width=0.75,
+               marker=dict(color='rgba(255,255,255,0.09)', cornerradius=3), hoverinfo='skip',
+               visible='legendonly' if visible else False, xaxis='x2', yaxis='y2'),
+        go.Bar(x=hours, y=spread, name='Spread', width=0.45, marker=dict(color=colors, cornerradius=3),
+               showlegend=False, visible=visible, xaxis='x2', yaxis='y2',
+               hovertemplate='Spread: %{y:+.1f}<extra></extra>'),
+    ]
+
+
+def _spread_lists(dam_zone, rtm_zone, dam_dates, rtm_dates, date):
+    """One zone's DAM and RTM for `date` as 24-hour lists, plus each hour's spread min and max
+    over the 7 days before it."""
+    dam_day = _hour_list(dam_zone[dam_dates == date], 'lmp')
+    rtm_day = _hour_list(rtm_zone[rtm_dates == date], 'lmp')
+    week_start = date - pd.Timedelta(days=7)
+    d = dam_zone[(dam_dates >= week_start) & (dam_dates < date)]
+    r = rtm_zone[(rtm_dates >= week_start) & (rtm_dates < date)]
+    week = d.merge(r, on=['interval_start_local', 'hour'], suffixes=('_dam', '_rtm'))
+    week['spread'] = week['lmp_dam'] - week['lmp_rtm']
+    rng = week.groupby('hour')['spread'].agg(['min', 'max']).reindex(range(1, 25))
+    to_list = lambda s: [None if pd.isna(v) else float(v) for v in s]  # noqa: E731
+    return dam_day, rtm_day, to_list(rng['min']), to_list(rng['max'])
+
+
 def build_spread_detail_fig(polished=False, compact_zones=False):
-    """Two stacked subplots sharing the hour axis: DAM vs RTM on top, spread sign bars below.
-    polished=True applies the same treatment as build_hourly_fig(polished=True): drops the
-    redundant in-canvas title, adds ringed markers, and turns on unified crosshair hover.
-    The two subplot_titles ('DAM vs RTM' / 'Spread...') stay either way -- unlike the main
-    title, they label two different panels and aren't repeated anywhere else on the page.
-    compact_zones=True mirrors build_hourly_fig's compact_zones: only the default zone's
-    day-by-day traces are pre-baked (still one hidden 3-trace set per day, toggled
-    instantly), plus 3 empty 'dynamic' placeholder traces -- one per row/col position a real
-    combo occupies -- that the page's JS fills in for any other zone. Unlike build_hourly_fig,
-    Spread doesn't need its own copy of the compact {zone: {date: [24]}} data: it's just
-    DAM - RTM, both of which zone_hourly_data() in generar_web.py already embeds for the
-    DAM/RTM hourly tabs, so the JS derives the spread client-side instead of shipping a
-    third copy of the same numbers."""
+    """Two stacked panels sharing the hour axis: DAM vs RTM on top, the spread below as bars
+    with the last 7 days' range per hour (see _spread_traces). The page's JS adds the day's
+    summary line and shades the hours RT hasn't reached yet (decorateSpread in dashboard.js).
+    polished=True drops the in-canvas title (the section heading says it) and turns on the
+    unified crosshair hover.
+    compact_zones=True mirrors build_hourly_fig's: only the default zone's days are pre-baked,
+    plus SPREAD_TRACES empty placeholders that the page's JS fills in for any other zone. It
+    derives the spread from the DAM/RTM compact data the DAM and RTM tabs already embed."""
     baked_zones = [DEFAULT_ZONE] if compact_zones else zones
     fig = make_subplots(
-        rows=2, cols=1, shared_xaxes=True, row_heights=[0.6, 0.4],
-        vertical_spacing=0.1,
-        subplot_titles=('DAM vs RTM', 'Spread (DAM - RTM)')
+        rows=2, cols=1, shared_xaxes=True, row_heights=[0.55, 0.45], vertical_spacing=0.12,
+        subplot_titles=('DAM vs RTM  ($/MWh)', 'Spread = DAM − RTM  ·  green: DAM above RT, red: below')
     )
-    marker = dict(size=7, line=dict(width=1.5, color=COLORS['ring'])) if polished else {}
+    for ann in fig.layout.annotations:  # the two panel titles: small, grey, left-aligned
+        ann.update(x=0, xanchor='left', font=dict(size=12, color='#9aa0a6'))
     for zi, zone in enumerate(baked_zones):
         dam_zone = dam[dam['location'] == zone]
         rtm_zone = rtm[rtm['location'] == zone]
+        dam_dates, rtm_dates = dam_zone['interval_start_local'].dt.date, rtm_zone['interval_start_local'].dt.date
         for di, date in enumerate(DAY_OPTIONS):
             visible = di == default_date_idx if compact_zones else (zi == default_idx and di == default_date_idx)
-            dam_z = dam_zone[dam_zone['interval_start_local'].dt.date == date].sort_values('hour')
-            rtm_z = rtm_zone[rtm_zone['interval_start_local'].dt.date == date].sort_values('hour')
-            merged = dam_z[['hour', 'lmp']].merge(rtm_z[['hour', 'lmp']], on='hour', suffixes=('_dam', '_rtm'))
-            merged['spread'] = merged['lmp_dam'] - merged['lmp_rtm']
-            colors = [COLORS['positive'] if v >= 0 else COLORS['negative'] for v in merged['spread']]
-
-            fig.add_trace(go.Scatter(
-                x=dam_z['hour'], y=dam_z['lmp'], name='DAM', mode='lines+markers',
-                line=dict(color=COLORS['dam'], width=2), marker=marker, visible=visible, legendgroup=zone
-            ), row=1, col=1)
-            fig.add_trace(go.Scatter(
-                x=rtm_z['hour'], y=rtm_z['lmp'], name='RTM', mode='lines+markers',
-                line=dict(color=COLORS['rtm'], width=2), marker=marker, visible=visible, legendgroup=zone
-            ), row=1, col=1)
-            fig.add_trace(go.Bar(
-                x=merged['hour'], y=merged['spread'], marker_color=colors,
-                visible=visible, showlegend=False,
-                hovertemplate='Hour %{x}<br>Spread: $%{y:.1f}<extra></extra>'
-            ), row=2, col=1)
-
+            fig.add_traces(_spread_traces(*_spread_lists(dam_zone, rtm_zone, dam_dates, rtm_dates, date), visible))
     if compact_zones:
-        fig.add_trace(go.Scatter(
-            x=[], y=[], name='DAM', mode='lines+markers',
-            line=dict(color=COLORS['dam'], width=2), marker=marker, visible=False
-        ), row=1, col=1)
-        fig.add_trace(go.Scatter(
-            x=[], y=[], name='RTM', mode='lines+markers',
-            line=dict(color=COLORS['rtm'], width=2), marker=marker, visible=False
-        ), row=1, col=1)
-        fig.add_trace(go.Bar(
-            x=[], y=[], marker_color=[], visible=False, showlegend=False,
-            hovertemplate='Hour %{x}<br>Spread: $%{y:.1f}<extra></extra>'
-        ), row=2, col=1)
+        fig.add_traces(_spread_traces([], [], [], [], visible=False))
 
     title = None if polished else f'Spread (DAM - RTM) - {DEFAULT_ZONE} ({DAY_OPTION_STRS[default_date_idx]})'
     fig.update_layout(
         template='plotly_dark',
         title=title,
-        legend=dict(orientation='v', yanchor='middle', y=0.8, xanchor='left', x=1.02),
+        legend=dict(orientation='v', yanchor='top', y=1, xanchor='left', x=1.02),
         hovermode='x unified' if polished else 'closest',
-        margin=dict(t=30, b=40, r=140) if polished else dict(t=60, b=40, r=140),
-        height=SPREAD_HEIGHT if polished else 650
+        margin=dict(t=30, b=40, r=180) if polished else dict(t=60, b=40, r=180),
+        height=SPREAD_HEIGHT if polished else 650,
+        barmode='overlay',  # the day's spread bar sits on top of its 7-day range bar
     )
     row_xaxis = hour_xaxis()
     if polished:
@@ -300,8 +388,8 @@ def build_spread_detail_fig(polished=False, compact_zones=False):
     fig.update_xaxes(row=1, col=1, **row_xaxis)
     fig.update_xaxes(title_text='Hour', row=2, col=1, **row_xaxis)
 
-    row1_yaxis = dict(title_text='Price ($/MWh)', hoverformat='.1f')
-    row2_yaxis = dict(title_text='Spread ($/MWh)', hoverformat='.1f')
+    row1_yaxis = dict(title_text='Price', hoverformat='.1f')
+    row2_yaxis = dict(title_text='Spread', hoverformat='+.1f', zeroline=False)
     if polished:
         row1_yaxis['gridcolor'] = row2_yaxis['gridcolor'] = COLORS['grid']
     fig.update_yaxes(row=1, col=1, **row1_yaxis)
@@ -509,12 +597,18 @@ def build_analog_comparison_fig(meta):
     return fig
 
 
+# Every hourly table's colour bar: thin and short, top-aligned beside the table.
+TABLE_COLORBAR = dict(thickness=12, len=0.6, y=1, yanchor='top', outlinewidth=0, tickfont=dict(size=11))
+
+
 def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='location', value_col='lmp',
                      zones_list=None, default_zone_idx=None, colorbar_title='$/MWh',
-                     hover_label='Price', hover_prefix='$', hover_suffix='', polished=False):
+                     hover_label='Price', hover_prefix='$', hover_suffix='', polished=False, price_table=None):
     """Unaffected by the Day selector: always the rolling last TABLE_DAYS ending at today_date.
     polished=True drops the in-canvas title -- the zone dropdown already names the zone and
-    the card heading above already says 'Hourly Table', so the title only repeated both."""
+    the card heading above already says 'Hourly Table', so the title only repeated both.
+    price_table (DAM and RTM: a theme.PRICE_TABLES entry) uses price_table_colorscale's fixed bands instead,
+    and diverging=True (Spread) spread_table_colorscale's."""
     zones_list = zones_list if zones_list is not None else zones
     default_zone_idx = default_zone_idx if default_zone_idx is not None else default_idx
 
@@ -523,14 +617,13 @@ def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='
 
     # Fixed range shared across zones (instead of auto-scaling per zone) so the same
     # color always means the same price/spread, and intensity highlights extremes.
-    if diverging:
-        zmax = df_table[value_col].abs().max()
-        zmin = -zmax
-        colorscale = discrete_diverging_colorscale()
+    if price_table:
+        heatmap_kwargs = price_table_colorscale(price_table)
+    elif diverging:
+        heatmap_kwargs = spread_table_colorscale()
     else:
-        zmin, zmax = 0, df_table[value_col].max()
-        colorscale = discrete_colorscale(zmin, zmax, palette)
-    heatmap_kwargs = dict(colorscale=colorscale, zmin=zmin, zmax=zmax)
+        zmax = df_table[value_col].max()
+        heatmap_kwargs = dict(colorscale=discrete_colorscale(0, zmax, palette), zmin=0, zmax=zmax)
 
     fig = go.Figure()
     for i, zone in enumerate(zones_list):
@@ -546,11 +639,11 @@ def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='
             # Cell labels come from z itself: a separate text array repeated every value as a
             # string (and printed 'nan' in empty cells).
             z=pivot.values.tolist(), x=list(pivot.columns), y=list(pivot.index),
-            texttemplate='%{z:.1f}', textfont=dict(size=11),
-            colorbar=dict(title=colorbar_title),
+            texttemplate='%{z:.1f}',
             visible=(i == default_zone_idx),
             hovertemplate=f'Date %{{y}}, Hour %{{x}}<br>{hover_label}: {hover_prefix}%{{z:.1f}}{hover_suffix}<extra></extra>',
-            **heatmap_kwargs
+            **{'textfont': dict(size=11), **heatmap_kwargs,
+               'colorbar': dict(heatmap_kwargs.get('colorbar', {}), title=colorbar_title, **TABLE_COLORBAR)}
         ))
 
     title = None if polished else f'{label} - Hourly Table - {zones_list[default_zone_idx]} (last {TABLE_DAYS} days)'
@@ -601,11 +694,16 @@ def _with_ramp(df, time_col, value_col):
     return df
 
 
+def _week_range(df, dates, value_col, date):
+    """Each hour's min and max over the 7 days before `date` (columns 'min', 'max', index 1..24)."""
+    week = df[(dates >= date - pd.Timedelta(days=7)) & (dates < date)]
+    return week.groupby('hour')[value_col].agg(['min', 'max']).reindex(range(1, 25))
+
+
 def _range_band_traces(df, dates, value_col, date, visible, group):
     """Each hour's min-max over the 7 days before `date`, as a filled band (2 traces): a line
     outside it is an hour unlike the past week."""
-    week = df[(dates >= date - pd.Timedelta(days=7)) & (dates < date)]
-    rng = week.groupby('hour')[value_col].agg(['min', 'max']).reindex(range(1, 25))
+    rng = _week_range(df, dates, value_col, date)
     return [
         go.Scatter(x=list(rng.index), y=rng['min'].tolist(), mode='lines', line=dict(width=0),
                    name='7-day low', hoverinfo='skip', showlegend=False, visible=visible),

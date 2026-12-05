@@ -1,5 +1,4 @@
-  body { background:/*__COLOR_RING__*/; color:#eee; margin:0; padding:24px;
-    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { background:/*__COLOR_RING__*/; color:#eee; margin:0; padding:24px; }  /* font: theme.FONT_HEAD */
   h2 { color:#ddd; border-bottom:1px solid #333; padding-bottom:6px; }
   footer { color:#888; font-size:12px; margin-top:20px; }
   .tabs-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
@@ -34,6 +33,13 @@
     justify-content:space-between; flex-wrap:wrap; gap:10px;
   }
   .day-bar-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .day-stepper { display:inline-flex; align-items:center; gap:4px; }
+  .day-step {
+    background:#1e1e1e; color:#ccc; border:1px solid #444; border-radius:4px;
+    padding:4px 8px; cursor:pointer; font-size:11px; line-height:1.4;
+  }
+  .day-step:hover:not(:disabled) { background:#333; color:#fff; }
+  .day-step:disabled { opacity:0.35; cursor:default; }
   .global-day-bar .refresh-btn { margin-bottom:0; }
   .controls { margin:8px 0; }
   select, input[type="date"] { background:#1e1e1e; color:#eee; border:1px solid #444; border-radius:4px; padding:4px 8px; font-family:inherit; }
@@ -48,6 +54,7 @@
     padding:3px 10px; cursor:pointer; font-size:12px; margin-left:12px; vertical-align:middle;
   }
   .copy-btn:hover { background:#444; color:#fff; }
+  .clickable-table .nsewdrag { cursor:pointer !important; }
   .stat-row { display:flex; flex-wrap:wrap; gap:16px; margin:16px 0; }
   .stat-tile { background:#1a1a1a; border:1px solid #333; border-radius:6px; padding:12px 20px; }
   .stat-label { color:#888; font-size:12px; }
@@ -63,6 +70,25 @@
   .naive-table td { color:#bbb; }
   .naive-table tr.model-row td { color:#eee; font-weight:600; }
   .caveat { color:#888; font-size:12px; max-width:760px; margin:0 0 8px; }
+  /* Folded explanations: one muted line until opened. */
+  .explain { max-width:760px; margin:4px 0 12px; }
+  .explain summary { cursor:pointer; color:#8a8a8a; font-size:12px; list-style:none; }
+  .explain summary::-webkit-details-marker { display:none; }
+  .explain summary::before { content:'\25B8  '; }
+  .explain[open] summary::before { content:'\25BE  '; }
+  .explain summary:hover { color:#ddd; }
+  .explain p, .explain ul { color:#888; font-size:12px; margin:6px 0 0; }
+  .explain .js-plotly-plot { max-width:none; }
+  details.explain:has(.js-plotly-plot) { max-width:none; }
+  /* Spread Signal: the hour table only as wide as its content, the chart takes the rest. */
+  .two-col { display:grid; grid-template-columns:max-content minmax(0, 1fr); gap:40px; align-items:start; margin-top:12px; }
+  .two-col .signal-table { width:auto; table-layout:auto; }
+  .two-col .signal-table th, .two-col .signal-table td { padding:4px 12px; }
+  /* Its folded note wraps to the table's width instead of widening the column when opened. */
+  .two-col > div:first-child .explain { width:0; min-width:100%; }
+  @media (max-width: 1100px) { .two-col { grid-template-columns:minmax(0, 1fr); } }
+  .stat-row.compact { margin:4px 0 12px; }
+  .stat-row.compact .stat-value { font-size:18px; }
   /* Spread Signal's hour-by-hour table: full width, numbers right-aligned in a monospace
      column, badges centered, a hover band to follow one hour across 12 columns. */
   .signal-table { width:100%; font-size:13px; margin-bottom:12px; table-layout:fixed; }

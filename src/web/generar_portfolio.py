@@ -12,7 +12,7 @@ import plotly.graph_objects as go
 
 from gate import PORTFOLIO_LOCK, SITE_LOCK, gate_html
 from refresh import REFRESH_JS, RT_WORKFLOW, refresh_target
-from theme import COLORS, TABLE_ROW_HEIGHT
+from theme import COLORS, FONT_HEAD, TABLE_ROW_HEIGHT
 
 # Same one-click Real-Time refresh as the dashboard: P&L for today's hours only moves once
 # fresh RT prices are in, and this is the page where that gets watched.
@@ -373,8 +373,7 @@ def build_portfolio():
 <meta charset="utf-8">
 <title>Portfolio</title>
 <style>
-  body {{ background:{COLORS['ring']}; color:#eee; margin:0; padding:24px;
-    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }}
+  body {{ background:{COLORS['ring']}; color:#eee; margin:0; padding:24px; }}  /* font: theme.FONT_HEAD */
   a {{ color:{COLORS['dam']}; }}
   h1 {{ font-size:20px; margin:0 0 4px; }}
   .subtitle {{ color:#888; font-size:13px; margin:0 0 20px; max-width:760px; }}
@@ -436,6 +435,7 @@ def build_portfolio():
   }}
   .refresh-btn:hover {{ background:#2980b9; }}
 </style>
+{FONT_HEAD}
 </head>
 <body>
 

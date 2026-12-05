@@ -20,8 +20,7 @@ PORTFOLIO_LOCK = {'key': 'portfolio', 'title': 'Portfolio',
 # Plotly charts still size against the real width underneath.
 _GATE_CSS = f"""
   #lock {{ position:fixed; inset:0; z-index:1000; background:{COLORS['ring']};
-    display:flex; align-items:center; justify-content:center;
-    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }}
+    display:flex; align-items:center; justify-content:center; }}  /* font: theme.FONT_HEAD (body) */
   #lock form {{ background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:24px;
     display:flex; flex-direction:column; gap:12px; width:260px; }}
   #lock .lock-title {{ color:#eee; font-size:16px; font-weight:600; }}

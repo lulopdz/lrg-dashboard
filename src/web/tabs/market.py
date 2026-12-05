@@ -4,21 +4,24 @@ import json
 
 from dashboard_data import DEFAULT_ZONE, TABLE_DAYS, dam, rtm, spread, zones
 from dashboard_figures import (
+    PRICE_VIEW_TRACES,
+    SPREAD_TRACES,
     build_hourly_fig,
     build_spread_detail_fig,
     build_table_fig,
     compact_combos,
 )
+from theme import PRICE_TABLES, PRICE_VIEW_COLORS
 from tabs.common import ZONES_JSON, register_fig, zone_hourly_data
 
 
 def build_market_tabs():
     """Build the DAM, RTM, and Spread tab HTML, combo traces, and compact zone JSON."""
-    dam_hourly_fig = build_hourly_fig(dam, 'DAM', polished=True, compact_zones=True)
-    dam_table_fig = build_table_fig(dam, 'DAM', palette='Blues', polished=True)
+    dam_hourly_fig = build_hourly_fig(dam, 'DAM', polished=True, compact_zones=True, price_view=PRICE_VIEW_COLORS['DAM'])
+    dam_table_fig = build_table_fig(dam, 'DAM', polished=True, price_table=PRICE_TABLES['DAM'])
 
-    rtm_hourly_fig = build_hourly_fig(rtm, 'RTM', polished=True, compact_zones=True)
-    rtm_table_fig = build_table_fig(rtm, 'RTM', palette='Oranges', polished=True)
+    rtm_hourly_fig = build_hourly_fig(rtm, 'RTM', polished=True, compact_zones=True, price_view=PRICE_VIEW_COLORS['RTM'])
+    rtm_table_fig = build_table_fig(rtm, 'RTM', polished=True, price_table=PRICE_TABLES['RTM'])
 
     compact_zone_data_json = json.dumps({
         'dam': zone_hourly_data(dam, zones, DEFAULT_ZONE),
@@ -26,12 +29,13 @@ def build_market_tabs():
     })
 
     spread_hourly_fig = build_spread_detail_fig(polished=True, compact_zones=True)
-    spread_table_fig = build_table_fig(spread, 'Spread (DAM - RTM)', diverging=True, polished=True)
+    spread_table_fig = build_table_fig(spread, 'Spread (DAM - RTM)', diverging=True, polished=True,
+                                       hover_label='Spread')
 
     combos = {
-        'dam-hourly': compact_combos(dam_hourly_fig, 3, n_extra=3),
-        'rtm-hourly': compact_combos(rtm_hourly_fig, 3, n_extra=3),
-        'spread-hourly': compact_combos(spread_hourly_fig, 3, n_extra=3),
+        'dam-hourly': compact_combos(dam_hourly_fig, PRICE_VIEW_TRACES, n_extra=PRICE_VIEW_TRACES),
+        'rtm-hourly': compact_combos(rtm_hourly_fig, PRICE_VIEW_TRACES, n_extra=PRICE_VIEW_TRACES),
+        'spread-hourly': compact_combos(spread_hourly_fig, SPREAD_TRACES, n_extra=SPREAD_TRACES),
     }
 
     html = f"""<div id="tab-dam" class="tab-content active">
@@ -40,7 +44,7 @@ def build_market_tabs():
     <h2>Hourly Profile</h2>
   </div>
   {dam_hourly_fig.to_html(full_html=False, include_plotlyjs='cdn', div_id='dam-hourly')}
-  {register_fig('dam-hourly', 3, 'DAM - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='dam', default_zone_idx=zones.index(DEFAULT_ZONE))}
+  {register_fig('dam-hourly', PRICE_VIEW_TRACES, 'DAM - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='dam', default_zone_idx=zones.index(DEFAULT_ZONE))}
 </div>
 <div class="card">
   <div class="section-header">
@@ -58,7 +62,7 @@ def build_market_tabs():
     <h2>Hourly Profile</h2>
   </div>
   {rtm_hourly_fig.to_html(full_html=False, include_plotlyjs=False, div_id='rtm-hourly')}
-  {register_fig('rtm-hourly', 3, 'RTM - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='rtm', default_zone_idx=zones.index(DEFAULT_ZONE))}
+  {register_fig('rtm-hourly', PRICE_VIEW_TRACES, 'RTM - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='rtm', default_zone_idx=zones.index(DEFAULT_ZONE))}
 </div>
 <div class="card">
   <div class="section-header">
@@ -73,10 +77,10 @@ def build_market_tabs():
 <div id="tab-spread" class="tab-content">
 <div class="card">
   <div class="section-header">
-    <h2>Hourly Profile (Positive = green, Negative = red)</h2>
+    <h2>Hourly Profile</h2>
   </div>
   {spread_hourly_fig.to_html(full_html=False, include_plotlyjs=False, div_id='spread-hourly')}
-  {register_fig('spread-hourly', 3, 'Spread (DAM - RTM) - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='spread', default_zone_idx=zones.index(DEFAULT_ZONE), compact_kind='spread')}
+  {register_fig('spread-hourly', SPREAD_TRACES, 'Spread (DAM - RTM) - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='spread', default_zone_idx=zones.index(DEFAULT_ZONE), compact_kind='spread')}
 </div>
 <div class="card">
   <div class="section-header">

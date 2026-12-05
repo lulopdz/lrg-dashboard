@@ -50,7 +50,7 @@ from tabs.market import build_market_tabs
 from tabs.predict import build_predict_tabs
 from tabs.supply import build_supply_tab
 from tabs.weather import build_weather_tab
-from theme import TIER_COLORS
+from theme import FONT_HEAD, TIER_COLORS
 
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
 
@@ -221,6 +221,7 @@ def main():
 <style>
 {dashboard_css}
 </style>
+{FONT_HEAD}
 </head>
 <body>
 
@@ -278,8 +279,12 @@ let currentTab = 'dam';
 
 <div class="global-day-bar">
   <div class="day-bar-left">
-    <label><strong>Day</strong> (applies to DAM, RTM, Spread, the Weather/Load/Wind Forecasts, the DAM/RTM Forecast tabs and the Spread Signal):</label>
-    {date_input_html('global-date', 'applyAllFigs()', DAY_OPTION_STRS[default_date_idx])}
+    <label title="Applies to DAM, RTM, Spread, the Weather/Load/Wind Forecasts, the DAM/RTM Forecast tabs and the Spread Signal"><strong>Day</strong></label>
+    <span class="day-stepper">
+      <button type="button" class="day-step" onclick="stepDay(-1)" title="Previous day (← key)">&#9664;</button>
+      {date_input_html('global-date', 'applyAllFigs()', DAY_OPTION_STRS[default_date_idx])}
+      <button type="button" class="day-step" onclick="stepDay(1)" title="Next day (→ key)">&#9654;</button>
+    </span>
     <div id="tab-zone-group" class="controls">
       <label id="tab-zone-label">Zone:</label>
       <select id="tab-zone-select" onchange="applyZoneChange()">

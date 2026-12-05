@@ -37,6 +37,49 @@ TIER_COLORS = {
 }
 
 TABLE_BUCKET_SIZE = 100  # $/MWh step size for the discrete table color scales
+# DAM and RTM hourly tables, one scale per market: fixed $/MWh band edges, so a colour always
+# means the same price on that tab. The outer edges only bound the first and last band
+# (anything beyond takes the end colour); negative prices get PRICE_TABLE_NEGATIVE.
+#   colors     -- what the bands from $0 up step through (a Plotly scale name or [[0, c], [1, c]])
+#   white_text -- True when every band is dark enough for white cell text; False lets Plotly
+#                 pick dark or light text per cell
+PRICE_TABLES = {
+    # White (cheap) to dark blue (expensive), $40 steps.
+    'DAM': dict(edges=[-40, 0, 40, 80, 120, 160, 200], colors='Blues', white_text=False),
+    # White (cheap) to dark red (expensive), $50 steps: longer tails than DAM (spikes past $300).
+    'RTM': dict(edges=[-50, 0, 50, 100, 150, 200, 250], colors='Reds', white_text=False),
+}
+PRICE_TABLE_NEGATIVE = '#2b7a78'  # muted teal
+
+# Spread (DAM - RTM) hourly table: $50 bands either side of zero, green for DAM above RT and
+# red for below, light near zero and darker the bigger the spread. The outer edges only bound
+# the last band each side (anything beyond takes the end colour). palette_range is the part
+# of each Plotly palette used, so the bands near zero stay soft.
+SPREAD_TABLE = dict(edges=[-250, -200, -150, -100, -50, 0, 50, 100, 150, 200, 250],
+                    negative='Reds', positive='Greens', palette_range=(0.25, 0.9))
+
+# DAM and RTM hourly profile charts, in the same colour family as their table: the day's line
+# (and its max/min labels), the day before (dashed, a lighter shade) and the 7-day band.
+PRICE_VIEW_COLORS = {
+    'DAM': dict(day='#3498db', prev='#9ecae1', band='rgba(52,152,219,0.15)'),
+    'RTM': dict(day='#e74c3c', prev='#f4a582', band='rgba(231,76,60,0.15)'),
+}
 TABLE_ROW_HEIGHT = 26    # px per date row in the hourly heatmap tables -- height scales with the row count instead of being fixed
 PROFILE_HEIGHT = 380     # px for every single-panel line chart (hourly profile + forecast tabs) -- one shared value so they read as one page
-SPREAD_HEIGHT = 520      # px for the Spread tab's 2-panel chart -- taller than a single panel needs
+SPREAD_HEIGHT = 570      # px for the Spread tab's 2-panel chart -- taller than a single panel needs
+
+
+# Page font: Inter (Google Fonts), falling back to the system UI font if it can't load.
+# FONT_HEAD goes in every page's <head>, after its own <style>. Tabular figures ('tnum') make
+# every digit the same width, so numbers line up -- only in tables and charts, since Inter also
+# widens hyphens with it ('2026 - 12 - 04' in the date box). Plotly writes its own font onto
+# each chart text, hence the !important rule that brings the charts in line too.
+FONT_STACK = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif"
+FONT_HEAD = f"""<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  body, button, select, input {{ font-family:{FONT_STACK}; }}
+  table {{ font-feature-settings:'tnum' 1; }}
+  .js-plotly-plot .plotly text {{ font-family:{FONT_STACK} !important; font-feature-settings:'tnum' 1; }}
+</style>"""
