@@ -37,18 +37,20 @@ TIER_COLORS = {
 }
 
 TABLE_BUCKET_SIZE = 100  # $/MWh step size for the discrete table color scales
-# DAM and RTM hourly tables: fixed $/MWh band edges per market, so a colour always means the
-# same price on that tab. Chosen from the last 90 days (DAM: 80 % of hours $33-83, rarely
-# over $105; RTM: longer tails, 1 % over $160). The outer edges only bound the first and last
-# band (anything beyond takes the end colour). Negative prices get their own colour.
-PRICE_TABLE_EDGES = {
-    'DAM': [-20, 0, 30, 40, 50, 60, 75, 90, 105, 120],
-    'RTM': [-20, 0, 20, 35, 50, 65, 85, 110, 150, 180],
+# DAM and RTM hourly tables, one scale per market: fixed $/MWh band edges, so a colour always
+# means the same price on that tab. The outer edges only bound the first and last band
+# (anything beyond takes the end colour); negative prices get PRICE_TABLE_NEGATIVE.
+#   colors     -- what the bands from $0 up step through (a Plotly scale name or [[0, c], [1, c]])
+#   white_text -- True when every band is dark enough for white cell text; False lets Plotly
+#                 pick dark or light text per cell
+PRICE_TABLES = {
+    # White (cheap) to dark blue (expensive), $20 steps.
+    'DAM': dict(edges=[-20, 0, 20, 40, 60, 80, 100, 120, 140], colors='Blues', white_text=False),
+    # Dark to a muted medium blue; edges from the last 90 days (long tails, 1 % of hours over $160).
+    'RTM': dict(edges=[-20, 0, 20, 35, 50, 65, 85, 110, 150, 180],
+                colors=[[0, '#151d28'], [1, '#4f86bf']], white_text=True),
 }
 PRICE_TABLE_NEGATIVE = '#2b7a78'  # muted teal
-# One hue, dark (cheap) to a medium blue (expensive): calm on the dark page, and never light
-# enough that the white cell text gets hard to read.
-PRICE_TABLE_LOW, PRICE_TABLE_HIGH = '#151d28', '#4f86bf'
 TABLE_ROW_HEIGHT = 26    # px per date row in the hourly heatmap tables -- height scales with the row count instead of being fixed
 PROFILE_HEIGHT = 380     # px for every single-panel line chart (hourly profile + forecast tabs) -- one shared value so they read as one page
 SPREAD_HEIGHT = 520      # px for the Spread tab's 2-panel chart -- taller than a single panel needs

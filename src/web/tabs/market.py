@@ -10,17 +10,17 @@ from dashboard_figures import (
     build_table_fig,
     compact_combos,
 )
-from theme import PRICE_TABLE_EDGES
+from theme import PRICE_TABLES
 from tabs.common import ZONES_JSON, register_fig, zone_hourly_data
 
 
 def build_market_tabs():
     """Build the DAM, RTM, and Spread tab HTML, combo traces, and compact zone JSON."""
     dam_hourly_fig = build_hourly_fig(dam, 'DAM', polished=True, compact_zones=True, price_view=True)
-    dam_table_fig = build_table_fig(dam, 'DAM', polished=True, price_edges=PRICE_TABLE_EDGES['DAM'])
+    dam_table_fig = build_table_fig(dam, 'DAM', polished=True, price_table=PRICE_TABLES['DAM'])
 
     rtm_hourly_fig = build_hourly_fig(rtm, 'RTM', polished=True, compact_zones=True, price_view=True)
-    rtm_table_fig = build_table_fig(rtm, 'RTM', polished=True, price_edges=PRICE_TABLE_EDGES['RTM'])
+    rtm_table_fig = build_table_fig(rtm, 'RTM', polished=True, price_table=PRICE_TABLES['RTM'])
 
     compact_zone_data_json = json.dumps({
         'dam': zone_hourly_data(dam, zones, DEFAULT_ZONE),
