@@ -11,12 +11,16 @@ function inHiddenPanel(el) {
 function lazyPlot(id, data, layout, config) {
   const el = document.getElementById(id);
   const tab = el && el.closest('.tab-content');
-  if (!tab || (tab.classList.contains('active') && !inHiddenPanel(el))) return Plotly['newPlot'](id, data, layout, config);  // not Plotly.newPlot: see the replace at the end
+  if (!tab || (tab.classList.contains('active') && !inHiddenPanel(el))) return plotNow(id, data, layout, config);
   PENDING_PLOTS[id] = [data, layout, config];
+}
+function plotNow(id, data, layout, config) {
+  // Plotly['newPlot'], not Plotly.newPlot: see the replace at the end of generar_web.py.
+  return Plotly['newPlot'](id, data, layout, config).then(gd => { wireTable(id); return gd; });
 }
 function drawPendingPlots(tabEl) {
   const ids = Object.keys(PENDING_PLOTS).filter(id => { const el = document.getElementById(id); return tabEl.contains(el) && !inHiddenPanel(el); });
-  ids.forEach(id => { const [d, l, c] = PENDING_PLOTS[id]; delete PENDING_PLOTS[id]; Plotly['newPlot'](id, d, l, c); });
+  ids.forEach(id => { const [d, l, c] = PENDING_PLOTS[id]; delete PENDING_PLOTS[id]; plotNow(id, d, l, c); });
   return ids;
 }
 function isDrawn(divId) {
@@ -93,6 +97,7 @@ function showTab(name, btn) {
   const startDate = zoneLatest(name) || TAB_DATES[name];
   if (startDate && dateInput) dateInput.value = startDate;
   if (dateInput) setDateBounds(zoneHistory(name));
+  Object.keys(TABLE_CONFIGS).forEach(outlineTableDay);
   if (FORECAST_TABS[name]) applyForecastDate(name);
   if (name === 'spread-signal') applySignalDate();
 
@@ -140,6 +145,35 @@ function registerFig(divId, zonesList, datesList, tracesPerCombo, titlePrefix, y
 
 function registerTable(divId, zonesList) {
   TABLE_CONFIGS[divId] = zonesList;
+  wireTable(divId);  // the open tab's table may already be drawn by now
+}
+
+// Hourly tables: a click on a row picks that day in the Day bar, and the Day bar's day is
+// outlined in every table. Runs once per table, as soon as it is both drawn and registered.
+function wireTable(divId) {
+  const gd = document.getElementById(divId);
+  if (!TABLE_CONFIGS[divId] || !isDrawn(divId) || gd.dataset.wired) return;
+  gd.dataset.wired = '1';
+  gd.classList.add('clickable-table');
+  gd.on('plotly_click', ev => {
+    const dateInput = document.getElementById('global-date');
+    const date = ev.points[0].y;
+    if (date < dateInput.min || date > dateInput.max) return;
+    dateInput.value = date;
+    applyAllFigs();
+  });
+  outlineTableDay(divId);
+}
+function outlineTableDay(divId) {
+  const gd = document.getElementById(divId);
+  if (!gd.dataset.wired) return;
+  const date = document.getElementById('global-date').value;
+  // The table's y axis is a date axis (Plotly reads the row labels as dates), so a row spans
+  // from noon the day before to noon of its own day.
+  const box = {type: 'rect', xref: 'paper', x0: 0, x1: 1, yref: 'y',
+               y0: addDays(date, -1) + ' 12:00', y1: date + ' 12:00',
+               line: {color: '#f1c40f', width: 2.5}, fillcolor: 'rgba(0,0,0,0)'};
+  Plotly.relayout(divId, {shapes: gd.data[0].y.includes(date) ? [box] : []});
 }
 
 function addDays(dateStr, n) {
@@ -419,6 +453,7 @@ function renderWeatherContext() {
 
 function applyAllFigs() {
   updateDayArrows();
+  Object.keys(TABLE_CONFIGS).forEach(outlineTableDay);
   Object.keys(FIG_CONFIGS).forEach(applyFigSelection);
   updateSupplyTiles();
   renderWeatherContext();
