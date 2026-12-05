@@ -122,7 +122,8 @@ def price_table_colorscale():
     labels = [f'${t}' for t in ticks]
     labels[-1] += '+'
     return dict(colorscale=scale, zmin=zmin, zmax=zmax, textfont=dict(size=11, color='white'),
-                colorbar=dict(tickvals=ticks, ticktext=labels))
+                colorbar=dict(tickvals=ticks, ticktext=labels, thickness=12, len=0.6, y=1, yanchor='top',
+                              outlinewidth=0, tickfont=dict(size=11)))
 
 
 def discrete_diverging_colorscale(n_per_side=3, neg_palette='Reds', pos_palette='Greens'):

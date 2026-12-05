@@ -41,10 +41,10 @@ TABLE_BUCKET_SIZE = 100  # $/MWh step size for the discrete table color scales
 # tab. Edges in $/MWh, chosen from the price distribution (median ~$45, 75th pct ~$70) so
 # every shade gets plenty of hours; the outer edges only bound the first and last band
 # (anything beyond takes the end colour). Negative prices get their own colour.
-PRICE_TABLE_EDGES = [-25, 0, 25, 40, 55, 75, 100, 150, 200]
+PRICE_TABLE_EDGES = [-25, 0, 25, 40, 55, 75, 100, 150, 175]
 PRICE_TABLE_NEGATIVE = '#17a2b8'
 PRICE_TABLE_PALETTE = 'Inferno'  # dark = cheap, hot = expensive
-PRICE_TABLE_PALETTE_RANGE = (0.12, 0.8)  # the part of it used: dark enough for white cell text throughout
+PRICE_TABLE_PALETTE_RANGE = (0.1, 0.7)  # the part of it used: dark enough for white cell text throughout
 TABLE_ROW_HEIGHT = 26    # px per date row in the hourly heatmap tables -- height scales with the row count instead of being fixed
 PROFILE_HEIGHT = 380     # px for every single-panel line chart (hourly profile + forecast tabs) -- one shared value so they read as one page
 SPREAD_HEIGHT = 520      # px for the Spread tab's 2-panel chart -- taller than a single panel needs
