@@ -63,7 +63,7 @@ def _plain(values, digits=None):
 def compact_combos(fig, traces_per_combo, n_extra=0):
     """Shrink a figure built the 'one hidden trace group per (zone, day)' way -- every builder
     here that follows the Day picker -- down to the single group that starts visible, and
-    return every group's data as [[x, y, name(, bar colors)] per trace] per combination, in the
+    return every group's data as [[x, y, name(, bar colors(, bar base))] per trace] per combination, in the
     same order the page's JS indexes them (zone-major, then day). The page swaps a combination
     in with Plotly.restyle (showCombo) instead of toggling visibility across hundreds of
     pre-built traces: each trace's styling is written once instead of once per day, which was
@@ -82,8 +82,11 @@ def compact_combos(fig, traces_per_combo, n_extra=0):
         x, y = _plain(t.x), _plain(t.y, 1)
         entry = [0 if x == list(range(1, len(y) + 1)) and x else x, y, t.name]
         colors = t.marker.color if 'marker' in t else None
-        if isinstance(colors, (list, tuple)):
-            entry.append(list(colors))
+        base = t.base if 'base' in t else None  # a floating bar's bottoms (Spread's 7-day range)
+        if isinstance(colors, (list, tuple)) or isinstance(base, (list, tuple)):
+            entry.append(list(colors) if isinstance(colors, (list, tuple)) else None)
+        if isinstance(base, (list, tuple)):
+            entry.append(_plain(base, 1))
         return entry
 
     combos = [[pack(t) for t in g] for g in groups]
@@ -302,25 +305,28 @@ SPREAD_TRACES = 4  # traces per day in build_spread_detail_fig; see _spread_trac
 def _spread_traces(dam_day, rtm_day, low, high, visible):
     """The Spread chart for one day, from plain 24-hour lists (None = no data), in this order:
     1-2. DAM and RTM prices (top panel);
-    3.   the spread DAM - RTM as bars, green above zero and red below (bottom panel);
-    4.   each hour's spread min and max over the 7 days before, as grey ticks over the bars
-         (one trace: hours 1-24 for the mins, then 1-24 again for the maxes).
+    3.   each hour's spread min-max over the 7 days before, as a wide faint bar from min to max
+         (bottom panel). Starts hidden ('legendonly'): its legend entry turns it on, and the
+         spread axis then stretches to fit it;
+    4.   the spread DAM - RTM as narrower bars on top of it, green above zero and red below.
     The page's JS (showCompactSpreadZone in dashboard.js) builds the same 4 traces for the
     zones that aren't pre-drawn, so keep the two in step. Empty lists give the placeholders."""
     hours = list(range(1, 25)) if dam_day or rtm_day else []
     spread = [None if d is None or r is None else d - r for d, r in zip(dam_day, rtm_day)]
     colors = [COLORS['muted'] if v is None else COLORS['positive'] if v >= 0 else COLORS['negative'] for v in spread]
+    span = [None if lo is None or hi is None else hi - lo for lo, hi in zip(low, high)]
     marker = dict(size=7, line=dict(width=1.5, color=COLORS['ring']))
     return [
         go.Scatter(x=hours, y=dam_day, name='DAM', mode='lines+markers', line=dict(color=COLORS['dam'], width=2.5),
                    marker=marker, visible=visible, xaxis='x', yaxis='y'),
         go.Scatter(x=hours, y=rtm_day, name='RTM', mode='lines+markers', line=dict(color=COLORS['rtm'], width=2.5),
                    marker=marker, visible=visible, xaxis='x', yaxis='y'),
-        go.Bar(x=hours, y=spread, name='Spread', marker=dict(color=colors, cornerradius=3), showlegend=False,
-               visible=visible, xaxis='x2', yaxis='y2', hovertemplate='Spread: %{y:+.1f}<extra></extra>'),
-        go.Scatter(x=hours + hours, y=low + high, name='Spread, last 7 days range', mode='markers',
-                   marker=dict(symbol='line-ew', size=16, line=dict(width=2, color='rgba(220,220,220,0.55)')),
-                   hoverinfo='skip', visible=visible, xaxis='x2', yaxis='y2'),
+        go.Bar(x=hours, y=span, base=low, name='Spread, last 7 days range', width=0.75,
+               marker=dict(color='rgba(255,255,255,0.09)', cornerradius=3), hoverinfo='skip',
+               visible='legendonly' if visible else False, xaxis='x2', yaxis='y2'),
+        go.Bar(x=hours, y=spread, name='Spread', width=0.45, marker=dict(color=colors, cornerradius=3),
+               showlegend=False, visible=visible, xaxis='x2', yaxis='y2',
+               hovertemplate='Spread: %{y:+.1f}<extra></extra>'),
     ]
 
 
@@ -373,7 +379,7 @@ def build_spread_detail_fig(polished=False, compact_zones=False):
         hovermode='x unified' if polished else 'closest',
         margin=dict(t=30, b=40, r=180) if polished else dict(t=60, b=40, r=180),
         height=SPREAD_HEIGHT if polished else 650,
-        bargap=0.3,
+        barmode='overlay',  # the day's spread bar sits on top of its 7-day range bar
     )
     row_xaxis = hour_xaxis()
     if polished:

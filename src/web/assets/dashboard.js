@@ -213,17 +213,30 @@ function zonePriceView(zoneData, date) {
           extremeX: extremes.map(h => h + 1), extremeY: extremes.map(h => dayVals[h])};
 }
 
+// Names of the traces switched off from the legend: they stay off when the day or zone
+// changes (each switch restyles the traces, which would otherwise turn them back on).
+function legendHidden(divId) {
+  return new Set(document.getElementById(divId).data.filter(t => t.visible === 'legendonly').map(t => t.name));
+}
+function shownUnlessHidden(names, hidden) {
+  return names.map(n => hidden.has(n) ? 'legendonly' : true);
+}
+
 // Charts compacted by compact_combos keep one trace group; COMBO_DATA[divId][i] holds the
-// [x, y, name(, bar colors)] of each trace for combination i (zone-major, then day). x is 0
-// when it is just hours 1..n.
+// [x, y, name(, bar colors(, bar base))] of each trace for combination i (zone-major, then
+// day). x is 0 when it is just hours 1..n.
 function showCombo(divId, comboIdx, offset) {
   const c = (COMBO_DATA[divId] || [])[comboIdx];
   if (!c) return;
   const idx = c.map((_, i) => offset + i);
   const xOf = t => t[0] === 0 ? t[1].map((_, i) => i + 1) : t[0];
-  Plotly.restyle(divId, {x: c.map(xOf), y: c.map(t => t[1]), name: c.map(t => t[2]), visible: c.map(() => true)}, idx);
+  const names = c.map(t => t[2]);
+  Plotly.restyle(divId, {x: c.map(xOf), y: c.map(t => t[1]), name: names,
+                         visible: shownUnlessHidden(names, legendHidden(divId))}, idx);
   const colored = c.map((t, i) => t[3] ? i : -1).filter(i => i >= 0);
   if (colored.length) Plotly.restyle(divId, {'marker.color': colored.map(i => c[i][3])}, colored.map(i => offset + i));
+  const based = c.map((t, i) => t[4] ? i : -1).filter(i => i >= 0);
+  if (based.length) Plotly.restyle(divId, {base: based.map(i => c[i][4])}, based.map(i => offset + i));
 }
 
 // Traces ahead of the dynamic ones: one group once compacted, else one group per day.
@@ -246,13 +259,15 @@ function showCompactZone(divId, cfg, zoneLabel, date) {
   const bakedTotal = bakedCount(divId, cfg);
   const hours = Array.from({length: 24}, (_, i) => i + 1);
   const v = zonePriceView(zoneData, date);
+  const names = ['7d low', 'Last 7 days range', v.prevDate, date, 'Day max / min'];
+  const hidden = legendHidden(divId);
   Plotly.restyle(divId, {visible: new Array(bakedTotal).fill(false)},
                   Array.from({length: bakedTotal}, (_, i) => i));
   Plotly.restyle(divId, {
     x: [hours, hours, hours, hours, v.extremeX],
     y: [v.low, v.high, v.prevVals, v.dayVals, v.extremeY],
-    name: ['7d low', 'Last 7 days range', v.prevDate, date, 'Day max / min'],
-    visible: [true, true, true, true, true]
+    name: names,
+    visible: shownUnlessHidden(names, hidden)
   }, dynamicIndexes(divId, cfg));
 }
 
@@ -282,16 +297,18 @@ function showCompactSpreadZone(divId, cfg, zoneLabel, date) {
       if (high[h] == null || v > high[h]) high[h] = v;
     });
   }
+  const span = low.map((lo, h) => (lo == null || high[h] == null) ? null : high[h] - lo);
   const bakedTotal = bakedCount(divId, cfg);
   const dynamic = dynamicIndexes(divId, cfg);
+  const names = ['DAM', 'RTM', 'Spread, last 7 days range', 'Spread'];
+  const hidden = legendHidden(divId);
   Plotly.restyle(divId, {visible: new Array(bakedTotal).fill(false)},
                   Array.from({length: bakedTotal}, (_, i) => i));
   Plotly.restyle(divId, {
-    x: [hours, hours, hours, hours.concat(hours)],
-    y: [damVals, rtmVals, spreadVals, low.concat(high)],
-    visible: [true, true, true, true]
+    x: [hours, hours, hours, hours], y: [damVals, rtmVals, span, spreadVals], base: [null, null, low, null],
+    visible: shownUnlessHidden(names, hidden)
   }, dynamic);
-  Plotly.restyle(divId, {'marker.color': [barColors]}, [dynamic[2]]);
+  Plotly.restyle(divId, {'marker.color': [barColors]}, [dynamic[3]]);
 }
 
 // Spread chart extras, read off whichever day is showing: a summary line over the spread
@@ -303,7 +320,7 @@ function decorateSpread(divId) {
                       annotations: JSON.parse(JSON.stringify(gd.layout.annotations || []))};
   }
   const shown = gd.data.filter(t => t.visible === true);
-  const bars = shown.find(t => t.type === 'bar');
+  const bars = shown.find(t => t.name === 'Spread');
   const damLine = shown.find(t => t.name === 'DAM');
   if (!bars || !damLine) return;
   const lastHour = ys => ys.reduce((last, v, i) => v == null ? last : i + 1, 0);
