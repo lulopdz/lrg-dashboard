@@ -66,7 +66,7 @@ PRICE_VIEW_COLORS = {
 }
 TABLE_ROW_HEIGHT = 26    # px per date row in the hourly heatmap tables -- height scales with the row count instead of being fixed
 PROFILE_HEIGHT = 380     # px for every single-panel line chart (hourly profile + forecast tabs) -- one shared value so they read as one page
-SPREAD_HEIGHT = 520      # px for the Spread tab's 2-panel chart -- taller than a single panel needs
+SPREAD_HEIGHT = 570      # px for the Spread tab's 2-panel chart -- taller than a single panel needs
 
 
 # Page font: Inter (Google Fonts), falling back to the system UI font if it can't load.
