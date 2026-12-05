@@ -296,74 +296,84 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
     return fig
 
 
+SPREAD_TRACES = 4  # traces per day in build_spread_detail_fig; see _spread_traces
+
+
+def _spread_traces(dam_day, rtm_day, low, high, visible):
+    """The Spread chart for one day, from plain 24-hour lists (None = no data), in this order:
+    1-2. DAM and RTM prices (top panel);
+    3.   the spread DAM - RTM as bars, green above zero and red below (bottom panel);
+    4.   each hour's spread min and max over the 7 days before, as grey ticks over the bars
+         (one trace: hours 1-24 for the mins, then 1-24 again for the maxes).
+    The page's JS (showCompactSpreadZone in dashboard.js) builds the same 4 traces for the
+    zones that aren't pre-drawn, so keep the two in step. Empty lists give the placeholders."""
+    hours = list(range(1, 25)) if dam_day or rtm_day else []
+    spread = [None if d is None or r is None else d - r for d, r in zip(dam_day, rtm_day)]
+    colors = [COLORS['muted'] if v is None else COLORS['positive'] if v >= 0 else COLORS['negative'] for v in spread]
+    marker = dict(size=7, line=dict(width=1.5, color=COLORS['ring']))
+    return [
+        go.Scatter(x=hours, y=dam_day, name='DAM', mode='lines+markers', line=dict(color=COLORS['dam'], width=2.5),
+                   marker=marker, visible=visible, xaxis='x', yaxis='y'),
+        go.Scatter(x=hours, y=rtm_day, name='RTM', mode='lines+markers', line=dict(color=COLORS['rtm'], width=2.5),
+                   marker=marker, visible=visible, xaxis='x', yaxis='y'),
+        go.Bar(x=hours, y=spread, name='Spread', marker=dict(color=colors, cornerradius=3), showlegend=False,
+               visible=visible, xaxis='x2', yaxis='y2', hovertemplate='Spread: %{y:+.1f}<extra></extra>'),
+        go.Scatter(x=hours + hours, y=low + high, name='Spread, last 7 days range', mode='markers',
+                   marker=dict(symbol='line-ew', size=16, line=dict(width=2, color='rgba(220,220,220,0.55)')),
+                   hoverinfo='skip', visible=visible, xaxis='x2', yaxis='y2'),
+    ]
+
+
+def _spread_lists(dam_zone, rtm_zone, dam_dates, rtm_dates, date):
+    """One zone's DAM and RTM for `date` as 24-hour lists, plus each hour's spread min and max
+    over the 7 days before it."""
+    dam_day = _hour_list(dam_zone[dam_dates == date], 'lmp')
+    rtm_day = _hour_list(rtm_zone[rtm_dates == date], 'lmp')
+    week_start = date - pd.Timedelta(days=7)
+    d = dam_zone[(dam_dates >= week_start) & (dam_dates < date)]
+    r = rtm_zone[(rtm_dates >= week_start) & (rtm_dates < date)]
+    week = d.merge(r, on=['interval_start_local', 'hour'], suffixes=('_dam', '_rtm'))
+    week['spread'] = week['lmp_dam'] - week['lmp_rtm']
+    rng = week.groupby('hour')['spread'].agg(['min', 'max']).reindex(range(1, 25))
+    to_list = lambda s: [None if pd.isna(v) else float(v) for v in s]  # noqa: E731
+    return dam_day, rtm_day, to_list(rng['min']), to_list(rng['max'])
+
+
 def build_spread_detail_fig(polished=False, compact_zones=False):
-    """Two stacked subplots sharing the hour axis: DAM vs RTM on top, spread sign bars below.
-    polished=True applies the same treatment as build_hourly_fig(polished=True): drops the
-    redundant in-canvas title, adds ringed markers, and turns on unified crosshair hover.
-    The two subplot_titles ('DAM vs RTM' / 'Spread...') stay either way -- unlike the main
-    title, they label two different panels and aren't repeated anywhere else on the page.
-    compact_zones=True mirrors build_hourly_fig's compact_zones: only the default zone's
-    day-by-day traces are pre-baked (still one hidden 3-trace set per day, toggled
-    instantly), plus 3 empty 'dynamic' placeholder traces -- one per row/col position a real
-    combo occupies -- that the page's JS fills in for any other zone. Unlike build_hourly_fig,
-    Spread doesn't need its own copy of the compact {zone: {date: [24]}} data: it's just
-    DAM - RTM, both of which zone_hourly_data() in generar_web.py already embeds for the
-    DAM/RTM hourly tabs, so the JS derives the spread client-side instead of shipping a
-    third copy of the same numbers."""
+    """Two stacked panels sharing the hour axis: DAM vs RTM on top, the spread below as bars
+    with the last 7 days' range per hour (see _spread_traces). The page's JS adds the day's
+    summary line and shades the hours RT hasn't reached yet (decorateSpread in dashboard.js).
+    polished=True drops the in-canvas title (the section heading says it) and turns on the
+    unified crosshair hover.
+    compact_zones=True mirrors build_hourly_fig's: only the default zone's days are pre-baked,
+    plus SPREAD_TRACES empty placeholders that the page's JS fills in for any other zone. It
+    derives the spread from the DAM/RTM compact data the DAM and RTM tabs already embed."""
     baked_zones = [DEFAULT_ZONE] if compact_zones else zones
     fig = make_subplots(
-        rows=2, cols=1, shared_xaxes=True, row_heights=[0.6, 0.4],
-        vertical_spacing=0.1,
-        subplot_titles=('DAM vs RTM', 'Spread (DAM - RTM)')
+        rows=2, cols=1, shared_xaxes=True, row_heights=[0.55, 0.45], vertical_spacing=0.12,
+        subplot_titles=('DAM vs RTM  ($/MWh)', 'Spread = DAM − RTM  ·  green: DAM above RT, red: below')
     )
-    marker = dict(size=7, line=dict(width=1.5, color=COLORS['ring'])) if polished else {}
+    for ann in fig.layout.annotations:  # the two panel titles: small, grey, left-aligned
+        ann.update(x=0, xanchor='left', font=dict(size=12, color='#9aa0a6'))
     for zi, zone in enumerate(baked_zones):
         dam_zone = dam[dam['location'] == zone]
         rtm_zone = rtm[rtm['location'] == zone]
+        dam_dates, rtm_dates = dam_zone['interval_start_local'].dt.date, rtm_zone['interval_start_local'].dt.date
         for di, date in enumerate(DAY_OPTIONS):
             visible = di == default_date_idx if compact_zones else (zi == default_idx and di == default_date_idx)
-            dam_z = dam_zone[dam_zone['interval_start_local'].dt.date == date].sort_values('hour')
-            rtm_z = rtm_zone[rtm_zone['interval_start_local'].dt.date == date].sort_values('hour')
-            merged = dam_z[['hour', 'lmp']].merge(rtm_z[['hour', 'lmp']], on='hour', suffixes=('_dam', '_rtm'))
-            merged['spread'] = merged['lmp_dam'] - merged['lmp_rtm']
-            colors = [COLORS['positive'] if v >= 0 else COLORS['negative'] for v in merged['spread']]
-
-            fig.add_trace(go.Scatter(
-                x=dam_z['hour'], y=dam_z['lmp'], name='DAM', mode='lines+markers',
-                line=dict(color=COLORS['dam'], width=2), marker=marker, visible=visible, legendgroup=zone
-            ), row=1, col=1)
-            fig.add_trace(go.Scatter(
-                x=rtm_z['hour'], y=rtm_z['lmp'], name='RTM', mode='lines+markers',
-                line=dict(color=COLORS['rtm'], width=2), marker=marker, visible=visible, legendgroup=zone
-            ), row=1, col=1)
-            fig.add_trace(go.Bar(
-                x=merged['hour'], y=merged['spread'], marker_color=colors,
-                visible=visible, showlegend=False,
-                hovertemplate='Hour %{x}<br>Spread: $%{y:.1f}<extra></extra>'
-            ), row=2, col=1)
-
+            fig.add_traces(_spread_traces(*_spread_lists(dam_zone, rtm_zone, dam_dates, rtm_dates, date), visible))
     if compact_zones:
-        fig.add_trace(go.Scatter(
-            x=[], y=[], name='DAM', mode='lines+markers',
-            line=dict(color=COLORS['dam'], width=2), marker=marker, visible=False
-        ), row=1, col=1)
-        fig.add_trace(go.Scatter(
-            x=[], y=[], name='RTM', mode='lines+markers',
-            line=dict(color=COLORS['rtm'], width=2), marker=marker, visible=False
-        ), row=1, col=1)
-        fig.add_trace(go.Bar(
-            x=[], y=[], marker_color=[], visible=False, showlegend=False,
-            hovertemplate='Hour %{x}<br>Spread: $%{y:.1f}<extra></extra>'
-        ), row=2, col=1)
+        fig.add_traces(_spread_traces([], [], [], [], visible=False))
 
     title = None if polished else f'Spread (DAM - RTM) - {DEFAULT_ZONE} ({DAY_OPTION_STRS[default_date_idx]})'
     fig.update_layout(
         template='plotly_dark',
         title=title,
-        legend=dict(orientation='v', yanchor='middle', y=0.8, xanchor='left', x=1.02),
+        legend=dict(orientation='v', yanchor='top', y=1, xanchor='left', x=1.02),
         hovermode='x unified' if polished else 'closest',
-        margin=dict(t=30, b=40, r=140) if polished else dict(t=60, b=40, r=140),
-        height=SPREAD_HEIGHT if polished else 650
+        margin=dict(t=30, b=40, r=180) if polished else dict(t=60, b=40, r=180),
+        height=SPREAD_HEIGHT if polished else 650,
+        bargap=0.3,
     )
     row_xaxis = hour_xaxis()
     if polished:
@@ -372,8 +382,8 @@ def build_spread_detail_fig(polished=False, compact_zones=False):
     fig.update_xaxes(row=1, col=1, **row_xaxis)
     fig.update_xaxes(title_text='Hour', row=2, col=1, **row_xaxis)
 
-    row1_yaxis = dict(title_text='Price ($/MWh)', hoverformat='.1f')
-    row2_yaxis = dict(title_text='Spread ($/MWh)', hoverformat='.1f')
+    row1_yaxis = dict(title_text='Price', hoverformat='.1f')
+    row2_yaxis = dict(title_text='Spread', hoverformat='+.1f', zeroline=False)
     if polished:
         row1_yaxis['gridcolor'] = row2_yaxis['gridcolor'] = COLORS['grid']
     fig.update_yaxes(row=1, col=1, **row1_yaxis)

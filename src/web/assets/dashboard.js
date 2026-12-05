@@ -257,27 +257,77 @@ function showCompactZone(divId, cfg, zoneLabel, date) {
 }
 
 function showCompactSpreadZone(divId, cfg, zoneLabel, date) {
-  // Spread's dynamic placeholders are a different shape than the reference-series ones
-  // (DAM line, RTM line, spread bar -- not avg/prev/day of one series), and Spread doesn't
-  // carry its own compact data: it reads the DAM/RTM compact data already embedded for
-  // those tabs (see build_spread_detail_fig's compact_zones docstring) and derives the
-  // spread client-side instead of shipping a third copy of the same numbers.
+  // Mirrors dashboard_figures.py's _spread_traces for a zone that isn't pre-drawn. Spread
+  // carries no compact data of its own: it derives everything from the DAM/RTM compact data
+  // the DAM and RTM tabs already embed, instead of shipping a third copy of the same numbers.
   const damData = COMPACT_ZONE_DATA['dam'] && COMPACT_ZONE_DATA['dam'][zoneLabel];
   const rtmData = COMPACT_ZONE_DATA['rtm'] && COMPACT_ZONE_DATA['rtm'][zoneLabel];
   if (!damData || !rtmData) return;
-  const bakedTotal = bakedCount(divId, cfg);
-  const dynamicStart = bakedTotal;
+  const empty = new Array(24).fill(null);
+  const spreadOf = day => {
+    const d = damData[day] || empty, r = rtmData[day] || empty;
+    return d.map((v, h) => (v == null || r[h] == null) ? null : v - r[h]);
+  };
   const hours = Array.from({length: 24}, (_, i) => i + 1);
-  const damVals = damData[date] || new Array(24).fill(null);
-  const rtmVals = rtmData[date] || new Array(24).fill(null);
-  const spreadVals = hours.map((_, i) => (damVals[i] == null || rtmVals[i] == null) ? null : damVals[i] - rtmVals[i]);
+  const damVals = damData[date] || empty;
+  const rtmVals = rtmData[date] || empty;
+  const spreadVals = spreadOf(date);
   const barColors = spreadVals.map(v => v == null ? '/*__COLOR_MUTED__*/' : (v >= 0 ? '/*__COLOR_POSITIVE__*/' : '/*__COLOR_NEGATIVE__*/'));
+  // Each hour's spread min and max over the 7 days before.
+  const low = empty.slice(), high = empty.slice();
+  for (let i = 1; i <= 7; i++) {
+    spreadOf(addDays(date, -i)).forEach((v, h) => {
+      if (v == null) return;
+      if (low[h] == null || v < low[h]) low[h] = v;
+      if (high[h] == null || v > high[h]) high[h] = v;
+    });
+  }
+  const bakedTotal = bakedCount(divId, cfg);
+  const dynamic = dynamicIndexes(divId, cfg);
   Plotly.restyle(divId, {visible: new Array(bakedTotal).fill(false)},
                   Array.from({length: bakedTotal}, (_, i) => i));
   Plotly.restyle(divId, {
-    x: [hours, hours, hours], y: [damVals, rtmVals, spreadVals], visible: [true, true, true]
-  }, [dynamicStart, dynamicStart + 1, dynamicStart + 2]);
-  Plotly.restyle(divId, {'marker.color': [barColors]}, [dynamicStart + 2]);
+    x: [hours, hours, hours, hours.concat(hours)],
+    y: [damVals, rtmVals, spreadVals, low.concat(high)],
+    visible: [true, true, true, true]
+  }, dynamic);
+  Plotly.restyle(divId, {'marker.color': [barColors]}, [dynamic[2]]);
+}
+
+// Spread chart extras, read off whichever day is showing: a summary line over the spread
+// panel, and a shaded "RT pending" stretch for the hours that have DAM but no RT yet.
+function decorateSpread(divId) {
+  const gd = document.getElementById(divId);
+  if (!gd._spreadBase) {  // the panel titles and zero line the figure was built with
+    gd._spreadBase = {shapes: JSON.parse(JSON.stringify(gd.layout.shapes || [])),
+                      annotations: JSON.parse(JSON.stringify(gd.layout.annotations || []))};
+  }
+  const shown = gd.data.filter(t => t.visible === true);
+  const bars = shown.find(t => t.type === 'bar');
+  const damLine = shown.find(t => t.name === 'DAM');
+  if (!bars || !damLine) return;
+  const lastHour = ys => ys.reduce((last, v, i) => v == null ? last : i + 1, 0);
+  const spread = bars.y.filter(v => v != null);
+  const lastRt = lastHour(bars.y), lastDam = lastHour(damLine.y);
+  const shapes = gd._spreadBase.shapes.slice();
+  const annotations = gd._spreadBase.annotations.slice();
+  const panelTop = gd._fullLayout.yaxis2.domain[1];
+  let summary = 'No RT yet for this day';
+  if (spread.length) {
+    const avg = spread.reduce((a, v) => a + v, 0) / spread.length;
+    const above = spread.filter(v => v > 0).length;
+    summary = 'Avg spread ' + (avg >= 0 ? '+' : '−') + '$' + Math.abs(avg).toFixed(1) +
+              '  ·  DAM above RT in ' + above + ' of ' + spread.length + ' hours';
+  }
+  annotations.push({text: summary, xref: 'paper', yref: 'paper', x: 1, y: panelTop, xanchor: 'right',
+                    yanchor: 'bottom', showarrow: false, font: {size: 12, color: '#ddd'}});
+  if (lastRt < lastDam) {
+    shapes.push({type: 'rect', xref: 'x', yref: 'paper', x0: lastRt + 0.5, x1: lastDam + 0.5, y0: 0, y1: 1,
+                 fillcolor: 'rgba(255,255,255,0.04)', line: {width: 0}, layer: 'below'});
+    annotations.push({text: 'RT pending', xref: 'x', yref: 'paper', x: (lastRt + lastDam + 1) / 2, y: 1,
+                      yanchor: 'top', showarrow: false, font: {size: 11, color: '#888'}});
+  }
+  Plotly.relayout(divId, {shapes: shapes, annotations: annotations});
 }
 
 function showBakedZone(divId, cfg, dateIdx) {
@@ -322,6 +372,7 @@ function applyFigSelection(divId) {
     } else {
       showCompactZone(divId, cfg, zoneLabel, dateSel.value);
     }
+    if (cfg.compactKind === 'spread') decorateSpread(divId);
     return; // DAM/RTM/Spread titles are already hidden (show_title=False) and have no per-zone y-axis unit
   }
 
