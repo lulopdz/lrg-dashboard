@@ -50,6 +50,13 @@ PRICE_TABLES = {
     'RTM': dict(edges=[-50, 0, 50, 100, 150, 200, 250], colors='Reds', white_text=False),
 }
 PRICE_TABLE_NEGATIVE = '#2b7a78'  # muted teal
+
+# DAM and RTM hourly profile charts, in the same colour family as their table: the day's line
+# (and its max/min labels), the day before (dashed, a lighter shade) and the 7-day band.
+PRICE_VIEW_COLORS = {
+    'DAM': dict(day='#3498db', prev='#9ecae1', band='rgba(52,152,219,0.15)'),
+    'RTM': dict(day='#e74c3c', prev='#f4a582', band='rgba(231,76,60,0.15)'),
+}
 TABLE_ROW_HEIGHT = 26    # px per date row in the hourly heatmap tables -- height scales with the row count instead of being fixed
 PROFILE_HEIGHT = 380     # px for every single-panel line chart (hourly profile + forecast tabs) -- one shared value so they read as one page
 SPREAD_HEIGHT = 520      # px for the Spread tab's 2-panel chart -- taller than a single panel needs

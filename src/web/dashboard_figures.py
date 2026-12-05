@@ -143,14 +143,15 @@ def discrete_diverging_colorscale(n_per_side=3, neg_palette='Reds', pos_palette=
 PRICE_VIEW_TRACES = 5  # traces per day in build_hourly_fig(price_view=True); see _price_view_traces
 
 
-def _price_view_traces(low, high, prev, day, prev_name, day_name, visible):
+def _price_view_traces(low, high, prev, day, prev_name, day_name, visible, colors):
     """The DAM/RTM profile for one day, from plain 24-hour lists (None = no data), in this order:
     1-2. the 7 days before the day, each hour's min and max, as a shaded band;
     3.   the day before (dashed);
     4.   the day itself;
     5.   the day's most expensive and cheapest hour, labelled with their price.
     The page's JS (showCompactZone in dashboard.js) builds the same 5 traces for the zones
-    that aren't pre-drawn, so keep the two in step. Empty lists give the empty placeholders."""
+    that aren't pre-drawn, so keep the two in step. Empty lists give the empty placeholders.
+    colors is a theme.PRICE_VIEW_COLORS entry."""
     hours = list(range(1, 25)) if day or low else []
     known = [(v, h) for h, v in zip(hours, day) if v is not None]
     extremes = [max(known), min(known)] if known else []  # (price, hour) of the max, then the min
@@ -158,18 +159,19 @@ def _price_view_traces(low, high, prev, day, prev_name, day_name, visible):
         go.Scatter(x=hours, y=low, name='7d low', mode='lines', line=dict(width=0),
                    showlegend=False, visible=visible, hovertemplate='7d low: %{y:.1f}<extra></extra>'),
         go.Scatter(x=hours, y=high, name='Last 7 days range', mode='lines', line=dict(width=0),
-                   fill='tonexty', fillcolor='rgba(52,152,219,0.15)', visible=visible,
+                   fill='tonexty', fillcolor=colors['band'], visible=visible,
                    hovertemplate='7d high: %{y:.1f}<extra></extra>'),
         go.Scatter(x=hours, y=prev, name=prev_name, mode='lines+markers',
-                   line=dict(color=COLORS['prev_day'], dash='dash'),
-                   marker=dict(size=7, line=dict(width=1.5, color=COLORS['ring'])), visible=visible),
+                   line=dict(color=colors['prev'], dash='dash'),
+                   marker=dict(size=7, color=colors['prev'], line=dict(width=1.5, color=COLORS['ring'])),
+                   visible=visible),
         go.Scatter(x=hours, y=day, name=day_name, mode='lines+markers',
-                   line=dict(color=COLORS['dam'], width=3),
+                   line=dict(color=colors['day'], width=3),
                    marker=dict(size=8, line=dict(width=2, color=COLORS['ring'])), visible=visible),
         go.Scatter(x=[h for _, h in extremes], y=[v for v, _ in extremes], name='Day max / min',
                    mode='markers+text', texttemplate='$%{y:.1f}', textposition=['top center', 'bottom center'],
-                   textfont=dict(size=12, color=COLORS['dam']),
-                   marker=dict(size=14, color='rgba(0,0,0,0)', line=dict(width=2, color=COLORS['dam'])),
+                   textfont=dict(size=12, color=colors['day']),
+                   marker=dict(size=14, color='rgba(0,0,0,0)', line=dict(width=2, color=colors['day'])),
                    showlegend=False, hoverinfo='skip', visible=visible),
     ]
 
@@ -182,7 +184,7 @@ def _hour_list(day_df, value_col):
 
 def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis_title='Price ($/MWh)',
                       zones_list=None, default_zone_idx=None, polished=False, default_day_idx=None,
-                      compact_zones=False, context=False, unit=None, price_view=False):
+                      compact_zones=False, context=False, unit=None, price_view=None):
     """One zone-selector + the shared 'Day' selector both drive trace visibility via JS.
     location_col/value_col let this be reused for non-price datasets (e.g. Wind Forecast's
     'zone'/'generation_forecast') without duplicating the trace-building logic.
@@ -199,7 +201,7 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
     context=True adds the 7-day range band and the hour-to-hour ramp panel (as in
     build_wide_hourly_fig); unit labels the ramp axis. Not with compact_zones: its JS-filled
     placeholder traces only know the 3 reference lines.
-    price_view=True (DAM and RTM) draws _price_view_traces instead: the 7-day min-max band in
+    price_view (DAM and RTM: a theme.PRICE_VIEW_COLORS entry) draws _price_view_traces instead: the 7-day min-max band in
     place of the 7d-average line, plus the day's max and min labelled. compact_zones needs it:
     its placeholders are the price_view traces, which the JS fills in."""
     assert not (context and compact_zones), 'context traces are not supported with compact_zones'
@@ -224,7 +226,8 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
                 low = [None if pd.isna(v) else float(v) for v in rng['min']]
                 high = [None if pd.isna(v) else float(v) for v in rng['max']]
                 fig.add_traces(_price_view_traces(low, high, _hour_list(prev_z, value_col),
-                                                  _hour_list(day_z, value_col), str(prev_date), str(date), visible))
+                                                  _hour_list(day_z, value_col), str(prev_date), str(date), visible,
+                                                  price_view))
                 continue
             if context:
                 fig.add_traces(_range_band_traces(df_zone, zone_dates, value_col, date, visible, zone))
@@ -253,7 +256,7 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
     if compact_zones:
         # The same 5 traces, empty and hidden until the page's JS (applyFigSelection ->
         # showCompactZone) fills them in for whichever non-default zone is selected.
-        fig.add_traces(_price_view_traces([], [], [], [], '', '', visible=False))
+        fig.add_traces(_price_view_traces([], [], [], [], '', '', visible=False, colors=price_view))
 
     xaxis = hour_xaxis()
     if polished:
