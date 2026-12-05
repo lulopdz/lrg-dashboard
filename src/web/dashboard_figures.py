@@ -122,8 +122,7 @@ def price_table_colorscale(table):
     labels[-1] += '+'
     textfont = dict(size=11, color='white') if table['white_text'] else dict(size=11)
     return dict(colorscale=scale, zmin=zmin, zmax=zmax, textfont=textfont,
-                colorbar=dict(tickvals=ticks, ticktext=labels, thickness=12, len=0.6, y=1, yanchor='top',
-                              outlinewidth=0, tickfont=dict(size=11)))
+                colorbar=dict(tickvals=ticks, ticktext=labels))
 
 
 def discrete_diverging_colorscale(n_per_side=3, neg_palette='Reds', pos_palette='Greens'):
@@ -571,6 +570,10 @@ def build_analog_comparison_fig(meta):
     return fig
 
 
+# Every hourly table's colour bar: thin and short, top-aligned beside the table.
+TABLE_COLORBAR = dict(thickness=12, len=0.6, y=1, yanchor='top', outlinewidth=0, tickfont=dict(size=11))
+
+
 def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='location', value_col='lmp',
                      zones_list=None, default_zone_idx=None, colorbar_title='$/MWh',
                      hover_label='Price', hover_prefix='$', hover_suffix='', polished=False, price_table=None):
@@ -613,7 +616,7 @@ def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='
             visible=(i == default_zone_idx),
             hovertemplate=f'Date %{{y}}, Hour %{{x}}<br>{hover_label}: {hover_prefix}%{{z:.1f}}{hover_suffix}<extra></extra>',
             **{'textfont': dict(size=11), **heatmap_kwargs,
-               'colorbar': dict(heatmap_kwargs.get('colorbar', {}), title=colorbar_title)}
+               'colorbar': dict(heatmap_kwargs.get('colorbar', {}), title=colorbar_title, **TABLE_COLORBAR)}
         ))
 
     title = None if polished else f'{label} - Hourly Table - {zones_list[default_zone_idx]} (last {TABLE_DAYS} days)'
