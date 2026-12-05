@@ -28,7 +28,8 @@ def build_market_tabs():
     })
 
     spread_hourly_fig = build_spread_detail_fig(polished=True, compact_zones=True)
-    spread_table_fig = build_table_fig(spread, 'Spread (DAM - RTM)', diverging=True, polished=True)
+    spread_table_fig = build_table_fig(spread, 'Spread (DAM - RTM)', diverging=True, polished=True,
+                                       hover_label='Spread')
 
     combos = {
         'dam-hourly': compact_combos(dam_hourly_fig, PRICE_VIEW_TRACES, n_extra=PRICE_VIEW_TRACES),

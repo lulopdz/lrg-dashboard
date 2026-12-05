@@ -51,6 +51,13 @@ PRICE_TABLES = {
 }
 PRICE_TABLE_NEGATIVE = '#2b7a78'  # muted teal
 
+# Spread (DAM - RTM) hourly table: $50 bands either side of zero, green for DAM above RT and
+# red for below, light near zero and darker the bigger the spread. The outer edges only bound
+# the last band each side (anything beyond takes the end colour). palette_range is the part
+# of each Plotly palette used, so the bands near zero stay soft.
+SPREAD_TABLE = dict(edges=[-250, -200, -150, -100, -50, 0, 50, 100, 150, 200, 250],
+                    negative='Reds', positive='Greens', palette_range=(0.25, 0.9))
+
 # DAM and RTM hourly profile charts, in the same colour family as their table: the day's line
 # (and its max/min labels), the day before (dashed, a lighter shade) and the 7-day band.
 PRICE_VIEW_COLORS = {

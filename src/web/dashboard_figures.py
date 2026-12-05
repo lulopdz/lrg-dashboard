@@ -13,7 +13,7 @@ from dashboard_data import (
     dam, default_date_idx, default_idx, rtm, table_start_date, today_date, zones,
 )
 from theme import (
-    COLORS, PRICE_TABLE_NEGATIVE, PROFILE_HEIGHT, SPREAD_HEIGHT,
+    COLORS, PRICE_TABLE_NEGATIVE, PROFILE_HEIGHT, SPREAD_TABLE, SPREAD_HEIGHT,
     TABLE_BUCKET_SIZE, TABLE_ROW_HEIGHT, TIER_COLORS,
 )
 
@@ -125,18 +125,29 @@ def price_table_colorscale(table):
                 colorbar=dict(tickvals=ticks, ticktext=labels))
 
 
-def discrete_diverging_colorscale(n_per_side=3, neg_palette='Reds', pos_palette='Greens'):
-    """Strictly red (negative) / green (positive) -- no yellow midpoint -- n_per_side shades each."""
-    shades = [i / (n_per_side - 1) * 0.6 + 0.3 for i in range(n_per_side)] if n_per_side > 1 else [0.6]
-    neg_colors = list(reversed(pcolors.sample_colorscale(neg_palette, shades)))  # dark -> light, left to right
-    pos_colors = pcolors.sample_colorscale(pos_palette, shades)  # light -> dark, left to right
-    colors = neg_colors + pos_colors
-    n_buckets = len(colors)
+def _dollars(v):
+    return f'-${-v}' if v < 0 else f'${v}'
+
+
+def spread_table_colorscale():
+    """The Spread table scale from theme.SPREAD_TABLE: one flat colour per band of its edges,
+    reds below zero (darkest at the far end) and greens above. Returns the Heatmap settings:
+    colorscale, zmin, zmax and colorbar ticks at the band edges."""
+    edges = SPREAD_TABLE['edges']
+    zmin, zmax = edges[0], edges[-1]
+    n_side = (len(edges) - 1) // 2
+    lo, hi = SPREAD_TABLE['palette_range']
+    shades = [lo + (hi - lo) * i / (n_side - 1) for i in range(n_side)]  # light -> dark
+    colors = (list(reversed(pcolors.sample_colorscale(SPREAD_TABLE['negative'], shades)))
+              + pcolors.sample_colorscale(SPREAD_TABLE['positive'], shades))
     scale = []
-    for i, color in enumerate(colors):
-        scale.append([i / n_buckets, color])
-        scale.append([(i + 1) / n_buckets, color])
-    return scale
+    for color, a, b in zip(colors, edges[:-1], edges[1:]):
+        scale.append([(a - zmin) / (zmax - zmin), color])
+        scale.append([(b - zmin) / (zmax - zmin), color])
+    ticks = edges[1:-1]
+    labels = [_dollars(t) for t in ticks]
+    labels[0], labels[-1] = labels[0] + ' or less', labels[-1] + '+'
+    return dict(colorscale=scale, zmin=zmin, zmax=zmax, colorbar=dict(tickvals=ticks, ticktext=labels))
 
 
 PRICE_VIEW_TRACES = 5  # traces per day in build_hourly_fig(price_view=True); see _price_view_traces
@@ -580,7 +591,8 @@ def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='
     """Unaffected by the Day selector: always the rolling last TABLE_DAYS ending at today_date.
     polished=True drops the in-canvas title -- the zone dropdown already names the zone and
     the card heading above already says 'Hourly Table', so the title only repeated both.
-    price_table (DAM and RTM: a theme.PRICE_TABLES entry) uses price_table_colorscale's fixed bands instead."""
+    price_table (DAM and RTM: a theme.PRICE_TABLES entry) uses price_table_colorscale's fixed bands instead,
+    and diverging=True (Spread) spread_table_colorscale's."""
     zones_list = zones_list if zones_list is not None else zones
     default_zone_idx = default_zone_idx if default_zone_idx is not None else default_idx
 
@@ -592,8 +604,7 @@ def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='
     if price_table:
         heatmap_kwargs = price_table_colorscale(price_table)
     elif diverging:
-        zmax = df_table[value_col].abs().max()
-        heatmap_kwargs = dict(colorscale=discrete_diverging_colorscale(), zmin=-zmax, zmax=zmax)
+        heatmap_kwargs = spread_table_colorscale()
     else:
         zmax = df_table[value_col].max()
         heatmap_kwargs = dict(colorscale=discrete_colorscale(0, zmax, palette), zmin=0, zmax=zmax)
