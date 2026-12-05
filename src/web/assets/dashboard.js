@@ -149,7 +149,7 @@ function registerTable(divId, zonesList) {
 }
 
 // Hourly tables: a click on a row picks that day in the Day bar, and the Day bar's day is
-// outlined in every table. Runs once per table, as soon as it is both drawn and registered.
+// outlined (white) in every table. Runs once per table, as soon as it is both drawn and registered.
 function wireTable(divId) {
   const gd = document.getElementById(divId);
   if (!TABLE_CONFIGS[divId] || !isDrawn(divId) || gd.dataset.wired) return;
@@ -172,7 +172,7 @@ function outlineTableDay(divId) {
   // from noon the day before to noon of its own day.
   const box = {type: 'rect', xref: 'paper', x0: 0, x1: 1, yref: 'y',
                y0: addDays(date, -1) + ' 12:00', y1: date + ' 12:00',
-               line: {color: '#f1c40f', width: 2.5}, fillcolor: 'rgba(0,0,0,0)'};
+               line: {color: '#ffffff', width: 2.5}, fillcolor: 'rgba(0,0,0,0)'};
   Plotly.relayout(divId, {shapes: gd.data[0].y.includes(date) ? [box] : []});
 }
 

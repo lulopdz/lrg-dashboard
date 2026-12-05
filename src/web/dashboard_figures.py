@@ -12,7 +12,10 @@ from dashboard_data import (
     DAY_OPTION_STRS, DAY_OPTIONS, DEFAULT_ZONE, SELECTABLE_DATE_STRS, TABLE_DAYS,
     dam, default_date_idx, default_idx, rtm, table_start_date, today_date, zones,
 )
-from theme import COLORS, PROFILE_HEIGHT, SPREAD_HEIGHT, TABLE_BUCKET_SIZE, TABLE_ROW_HEIGHT, TIER_COLORS
+from theme import (
+    COLORS, PRICE_TABLE_EDGES, PRICE_TABLE_NEGATIVE, PRICE_TABLE_PALETTE, PRICE_TABLE_PALETTE_RANGE, PROFILE_HEIGHT, SPREAD_HEIGHT,
+    TABLE_BUCKET_SIZE, TABLE_ROW_HEIGHT, TIER_COLORS,
+)
 
 
 def hour_xaxis(**extra):
@@ -98,6 +101,28 @@ def discrete_colorscale(zmin, zmax, palette, bucket_size=TABLE_BUCKET_SIZE):
         scale.append([i / n_buckets, color])
         scale.append([(i + 1) / n_buckets, color])
     return scale
+
+
+def price_table_colorscale():
+    """The DAM/RTM table scale: one flat colour per band of PRICE_TABLE_EDGES, negative prices
+    in PRICE_TABLE_NEGATIVE and the rest stepping through PRICE_TABLE_PALETTE. Returns the
+    Heatmap settings (colorscale, zmin, zmax, colorbar ticks at the band edges, white cell
+    text: every band is dark enough for it, and Plotly's automatic text colour misjudges some)."""
+    edges = PRICE_TABLE_EDGES
+    zmin, zmax = edges[0], edges[-1]
+    n_positive = len(edges) - 2  # bands from 0 up
+    lo, hi = PRICE_TABLE_PALETTE_RANGE
+    colors = [PRICE_TABLE_NEGATIVE] + pcolors.sample_colorscale(
+        PRICE_TABLE_PALETTE, [lo + (hi - lo) * i / (n_positive - 1) for i in range(n_positive)])
+    scale = []
+    for color, lo, hi in zip(colors, edges[:-1], edges[1:]):
+        scale.append([(lo - zmin) / (zmax - zmin), color])
+        scale.append([(hi - zmin) / (zmax - zmin), color])
+    ticks = edges[1:-1]
+    labels = [f'${t}' for t in ticks]
+    labels[-1] += '+'
+    return dict(colorscale=scale, zmin=zmin, zmax=zmax, textfont=dict(size=11, color='white'),
+                colorbar=dict(tickvals=ticks, ticktext=labels))
 
 
 def discrete_diverging_colorscale(n_per_side=3, neg_palette='Reds', pos_palette='Greens'):
@@ -544,10 +569,11 @@ def build_analog_comparison_fig(meta):
 
 def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='location', value_col='lmp',
                      zones_list=None, default_zone_idx=None, colorbar_title='$/MWh',
-                     hover_label='Price', hover_prefix='$', hover_suffix='', polished=False):
+                     hover_label='Price', hover_prefix='$', hover_suffix='', polished=False, price_scale=False):
     """Unaffected by the Day selector: always the rolling last TABLE_DAYS ending at today_date.
     polished=True drops the in-canvas title -- the zone dropdown already names the zone and
-    the card heading above already says 'Hourly Table', so the title only repeated both."""
+    the card heading above already says 'Hourly Table', so the title only repeated both.
+    price_scale=True (DAM and RTM) uses price_table_colorscale's fixed bands instead."""
     zones_list = zones_list if zones_list is not None else zones
     default_zone_idx = default_zone_idx if default_zone_idx is not None else default_idx
 
@@ -556,14 +582,14 @@ def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='
 
     # Fixed range shared across zones (instead of auto-scaling per zone) so the same
     # color always means the same price/spread, and intensity highlights extremes.
-    if diverging:
+    if price_scale:
+        heatmap_kwargs = price_table_colorscale()
+    elif diverging:
         zmax = df_table[value_col].abs().max()
-        zmin = -zmax
-        colorscale = discrete_diverging_colorscale()
+        heatmap_kwargs = dict(colorscale=discrete_diverging_colorscale(), zmin=-zmax, zmax=zmax)
     else:
-        zmin, zmax = 0, df_table[value_col].max()
-        colorscale = discrete_colorscale(zmin, zmax, palette)
-    heatmap_kwargs = dict(colorscale=colorscale, zmin=zmin, zmax=zmax)
+        zmax = df_table[value_col].max()
+        heatmap_kwargs = dict(colorscale=discrete_colorscale(0, zmax, palette), zmin=0, zmax=zmax)
 
     fig = go.Figure()
     for i, zone in enumerate(zones_list):
@@ -579,11 +605,11 @@ def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='
             # Cell labels come from z itself: a separate text array repeated every value as a
             # string (and printed 'nan' in empty cells).
             z=pivot.values.tolist(), x=list(pivot.columns), y=list(pivot.index),
-            texttemplate='%{z:.1f}', textfont=dict(size=11),
-            colorbar=dict(title=colorbar_title),
+            texttemplate='%{z:.1f}',
             visible=(i == default_zone_idx),
             hovertemplate=f'Date %{{y}}, Hour %{{x}}<br>{hover_label}: {hover_prefix}%{{z:.1f}}{hover_suffix}<extra></extra>',
-            **heatmap_kwargs
+            **{'textfont': dict(size=11), **heatmap_kwargs,
+               'colorbar': dict(heatmap_kwargs.get('colorbar', {}), title=colorbar_title)}
         ))
 
     title = None if polished else f'{label} - Hourly Table - {zones_list[default_zone_idx]} (last {TABLE_DAYS} days)'
