@@ -4,6 +4,7 @@ import json
 
 from dashboard_data import DEFAULT_ZONE, TABLE_DAYS, dam, rtm, spread, zones
 from dashboard_figures import (
+    PRICE_VIEW_TRACES,
     build_hourly_fig,
     build_spread_detail_fig,
     build_table_fig,
@@ -14,10 +15,10 @@ from tabs.common import ZONES_JSON, register_fig, zone_hourly_data
 
 def build_market_tabs():
     """Build the DAM, RTM, and Spread tab HTML, combo traces, and compact zone JSON."""
-    dam_hourly_fig = build_hourly_fig(dam, 'DAM', polished=True, compact_zones=True)
+    dam_hourly_fig = build_hourly_fig(dam, 'DAM', polished=True, compact_zones=True, price_view=True)
     dam_table_fig = build_table_fig(dam, 'DAM', palette='Blues', polished=True)
 
-    rtm_hourly_fig = build_hourly_fig(rtm, 'RTM', polished=True, compact_zones=True)
+    rtm_hourly_fig = build_hourly_fig(rtm, 'RTM', polished=True, compact_zones=True, price_view=True)
     rtm_table_fig = build_table_fig(rtm, 'RTM', palette='Oranges', polished=True)
 
     compact_zone_data_json = json.dumps({
@@ -29,8 +30,8 @@ def build_market_tabs():
     spread_table_fig = build_table_fig(spread, 'Spread (DAM - RTM)', diverging=True, polished=True)
 
     combos = {
-        'dam-hourly': compact_combos(dam_hourly_fig, 3, n_extra=3),
-        'rtm-hourly': compact_combos(rtm_hourly_fig, 3, n_extra=3),
+        'dam-hourly': compact_combos(dam_hourly_fig, PRICE_VIEW_TRACES, n_extra=PRICE_VIEW_TRACES),
+        'rtm-hourly': compact_combos(rtm_hourly_fig, PRICE_VIEW_TRACES, n_extra=PRICE_VIEW_TRACES),
         'spread-hourly': compact_combos(spread_hourly_fig, 3, n_extra=3),
     }
 
@@ -40,7 +41,7 @@ def build_market_tabs():
     <h2>Hourly Profile</h2>
   </div>
   {dam_hourly_fig.to_html(full_html=False, include_plotlyjs='cdn', div_id='dam-hourly')}
-  {register_fig('dam-hourly', 3, 'DAM - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='dam', default_zone_idx=zones.index(DEFAULT_ZONE))}
+  {register_fig('dam-hourly', PRICE_VIEW_TRACES, 'DAM - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='dam', default_zone_idx=zones.index(DEFAULT_ZONE))}
 </div>
 <div class="card">
   <div class="section-header">
@@ -58,7 +59,7 @@ def build_market_tabs():
     <h2>Hourly Profile</h2>
   </div>
   {rtm_hourly_fig.to_html(full_html=False, include_plotlyjs=False, div_id='rtm-hourly')}
-  {register_fig('rtm-hourly', 3, 'RTM - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='rtm', default_zone_idx=zones.index(DEFAULT_ZONE))}
+  {register_fig('rtm-hourly', PRICE_VIEW_TRACES, 'RTM - Hourly Profile', show_title=False, zone_sel_id='tab-zone-select', compact_zone_data='rtm', default_zone_idx=zones.index(DEFAULT_ZONE))}
 </div>
 <div class="card">
   <div class="section-header">

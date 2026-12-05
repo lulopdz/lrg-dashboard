@@ -114,9 +114,49 @@ def discrete_diverging_colorscale(n_per_side=3, neg_palette='Reds', pos_palette=
     return scale
 
 
+PRICE_VIEW_TRACES = 5  # traces per day in build_hourly_fig(price_view=True); see _price_view_traces
+
+
+def _price_view_traces(low, high, prev, day, prev_name, day_name, visible):
+    """The DAM/RTM profile for one day, from plain 24-hour lists (None = no data), in this order:
+    1-2. the 7 days before the day, each hour's min and max, as a shaded band;
+    3.   the day before (dashed);
+    4.   the day itself;
+    5.   the day's most expensive and cheapest hour, labelled with their price.
+    The page's JS (showCompactZone in dashboard.js) builds the same 5 traces for the zones
+    that aren't pre-drawn, so keep the two in step. Empty lists give the empty placeholders."""
+    hours = list(range(1, 25)) if day or low else []
+    known = [(v, h) for h, v in zip(hours, day) if v is not None]
+    extremes = [max(known), min(known)] if known else []  # (price, hour) of the max, then the min
+    return [
+        go.Scatter(x=hours, y=low, name='7d low', mode='lines', line=dict(width=0),
+                   showlegend=False, visible=visible, hovertemplate='7d low: %{y:.1f}<extra></extra>'),
+        go.Scatter(x=hours, y=high, name='Last 7 days range', mode='lines', line=dict(width=0),
+                   fill='tonexty', fillcolor='rgba(52,152,219,0.15)', visible=visible,
+                   hovertemplate='7d high: %{y:.1f}<extra></extra>'),
+        go.Scatter(x=hours, y=prev, name=prev_name, mode='lines+markers',
+                   line=dict(color=COLORS['prev_day'], dash='dash'),
+                   marker=dict(size=7, line=dict(width=1.5, color=COLORS['ring'])), visible=visible),
+        go.Scatter(x=hours, y=day, name=day_name, mode='lines+markers',
+                   line=dict(color=COLORS['dam'], width=3),
+                   marker=dict(size=8, line=dict(width=2, color=COLORS['ring'])), visible=visible),
+        go.Scatter(x=[h for _, h in extremes], y=[v for v, _ in extremes], name='Day max / min',
+                   mode='markers+text', texttemplate='$%{y:.1f}', textposition=['top center', 'bottom center'],
+                   textfont=dict(size=12, color=COLORS['dam']),
+                   marker=dict(size=14, color='rgba(0,0,0,0)', line=dict(width=2, color=COLORS['dam'])),
+                   showlegend=False, hoverinfo='skip', visible=visible),
+    ]
+
+
+def _hour_list(day_df, value_col):
+    """A day's rows as a plain 24-hour list, None where an hour is missing."""
+    s = day_df.set_index('hour')[value_col].reindex(range(1, 25))
+    return [None if pd.isna(v) else float(v) for v in s]
+
+
 def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis_title='Price ($/MWh)',
                       zones_list=None, default_zone_idx=None, polished=False, default_day_idx=None,
-                      compact_zones=False, context=False, unit=None):
+                      compact_zones=False, context=False, unit=None, price_view=False):
     """One zone-selector + the shared 'Day' selector both drive trace visibility via JS.
     location_col/value_col let this be reused for non-price datasets (e.g. Wind Forecast's
     'zone'/'generation_forecast') without duplicating the trace-building logic.
@@ -132,8 +172,12 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
     Cuts this figure's embedded data by roughly (zones - 1) / zones.
     context=True adds the 7-day range band and the hour-to-hour ramp panel (as in
     build_wide_hourly_fig); unit labels the ramp axis. Not with compact_zones: its JS-filled
-    placeholder traces only know the 3 reference lines."""
+    placeholder traces only know the 3 reference lines.
+    price_view=True (DAM and RTM) draws _price_view_traces instead: the 7-day min-max band in
+    place of the 7d-average line, plus the day's max and min labelled. compact_zones needs it:
+    its placeholders are the price_view traces, which the JS fills in."""
     assert not (context and compact_zones), 'context traces are not supported with compact_zones'
+    assert price_view or not compact_zones, 'compact_zones placeholders are the price_view traces'
     zones_list = zones_list if zones_list is not None else zones
     default_zone_idx = default_zone_idx if default_zone_idx is not None else default_idx
     default_day_idx = default_day_idx if default_day_idx is not None else default_date_idx
@@ -149,6 +193,13 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
         for di, date in enumerate(DAY_OPTIONS):
             visible = di == default_day_idx if compact_zones else (zi == default_zone_idx and di == default_day_idx)
             day_z, prev_z, avg_z, prev_date = _reference_series(df_zone, zone_dates, value_col, date)
+            if price_view:
+                rng = _week_range(df_zone, zone_dates, value_col, date)
+                low = [None if pd.isna(v) else float(v) for v in rng['min']]
+                high = [None if pd.isna(v) else float(v) for v in rng['max']]
+                fig.add_traces(_price_view_traces(low, high, _hour_list(prev_z, value_col),
+                                                  _hour_list(day_z, value_col), str(prev_date), str(date), visible))
+                continue
             if context:
                 fig.add_traces(_range_band_traces(df_zone, zone_dates, value_col, date, visible, zone))
 
@@ -174,27 +225,9 @@ def build_hourly_fig(df, label, location_col='location', value_col='lmp', y_axis
                 fig.add_trace(_ramp_bar_trace(day_z, value_col, visible, zone))
 
     if compact_zones:
-        # Same 3 mark specs as above (avg/prev/today), empty and hidden until the page's JS
-        # (applyFigSelection -> showCompactZone) restyles their x/y/name for whichever
-        # non-default zone is currently selected.
-        fig.add_trace(go.Scatter(
-            x=[], y=[], name='7d Average', mode='lines',
-            line=dict(color=COLORS['avg'] if polished else COLORS['avg_legacy'], dash='dot', width=1.5 if polished else 2),
-            visible=False
-        ))
-        fig.add_trace(go.Scatter(
-            x=[], y=[], mode='lines+markers',
-            line=dict(color=COLORS['prev_day'] if polished else COLORS['prev_day_legacy'], dash='dash'),
-            marker=dict(size=7, line=dict(width=1.5, color=COLORS['ring'])) if polished else {},
-            visible=False
-        ))
-        fig.add_trace(go.Scatter(
-            x=[], y=[], mode='lines+markers',
-            line=dict(color=COLORS['dam'], width=3),
-            marker=dict(size=8, line=dict(width=2, color=COLORS['ring'])) if polished else {},
-            fill='tozeroy' if polished else None, fillcolor='rgba(52,152,219,0.08)' if polished else None,
-            visible=False
-        ))
+        # The same 5 traces, empty and hidden until the page's JS (applyFigSelection ->
+        # showCompactZone) fills them in for whichever non-default zone is selected.
+        fig.add_traces(_price_view_traces([], [], [], [], '', '', visible=False))
 
     xaxis = hour_xaxis()
     if polished:
@@ -601,11 +634,16 @@ def _with_ramp(df, time_col, value_col):
     return df
 
 
+def _week_range(df, dates, value_col, date):
+    """Each hour's min and max over the 7 days before `date` (columns 'min', 'max', index 1..24)."""
+    week = df[(dates >= date - pd.Timedelta(days=7)) & (dates < date)]
+    return week.groupby('hour')[value_col].agg(['min', 'max']).reindex(range(1, 25))
+
+
 def _range_band_traces(df, dates, value_col, date, visible, group):
     """Each hour's min-max over the 7 days before `date`, as a filled band (2 traces): a line
     outside it is an hour unlike the past week."""
-    week = df[(dates >= date - pd.Timedelta(days=7)) & (dates < date)]
-    rng = week.groupby('hour')[value_col].agg(['min', 'max']).reindex(range(1, 25))
+    rng = _week_range(df, dates, value_col, date)
     return [
         go.Scatter(x=list(rng.index), y=rng['min'].tolist(), mode='lines', line=dict(width=0),
                    name='7-day low', hoverinfo='skip', showlegend=False, visible=visible),

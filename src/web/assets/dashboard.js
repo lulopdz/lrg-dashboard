@@ -123,22 +123,35 @@ function addDays(dateStr, n) {
   return d.toISOString().slice(0, 10);
 }
 
-function zoneReferenceSeries(zoneData, date) {
-  // Mirrors dashboard_figures.py's _reference_series in JS: the selected day, the day before
-  // it, and the trailing 7-day average leading up to it, computed from a compact
-  // {date: [24 hourly values]} map instead of a pre-baked trace.
+function zonePriceView(zoneData, date) {
+  // Mirrors dashboard_figures.py's _price_view_traces in JS, from a compact
+  // {date: [24 hourly values]} map: the 7 days before `date` as each hour's min and max, the
+  // day before, the day itself, and the day's max and min hour.
   const prevDate = addDays(date, -1);
-  const hours = Array.from({length: 24}, (_, i) => i + 1);
   const dayVals = zoneData[date] || new Array(24).fill(null);
   const prevVals = zoneData[prevDate] || new Array(24).fill(null);
-  const sum = new Array(24).fill(0), count = new Array(24).fill(0);
+  const low = new Array(24).fill(null), high = new Array(24).fill(null);
   for (let i = 1; i <= 7; i++) {
     const row = zoneData[addDays(date, -i)];
     if (!row) continue;
-    for (let h = 0; h < 24; h++) { if (row[h] != null) { sum[h] += row[h]; count[h]++; } }
+    for (let h = 0; h < 24; h++) {
+      if (row[h] == null) continue;
+      if (low[h] == null || row[h] < low[h]) low[h] = row[h];
+      if (high[h] == null || row[h] > high[h]) high[h] = row[h];
+    }
   }
-  const avgVals = sum.map((s, h) => count[h] ? s / count[h] : null);
-  return {hours, dayVals, prevVals, avgVals, prevDate};
+  // On a tie the max goes to the later hour and the min to the earlier one, as Python's
+  // max/min over (price, hour) pairs do.
+  let maxH = -1, minH = -1;
+  for (let h = 0; h < 24; h++) {
+    const v = dayVals[h];
+    if (v == null) continue;
+    if (maxH < 0 || v >= dayVals[maxH]) maxH = h;
+    if (minH < 0 || v < dayVals[minH]) minH = h;
+  }
+  const extremes = maxH < 0 ? [] : [maxH, minH];
+  return {low, high, prevVals, dayVals, prevDate,
+          extremeX: extremes.map(h => h + 1), extremeY: extremes.map(h => dayVals[h])};
 }
 
 // Charts compacted by compact_combos keep one trace group; COMBO_DATA[divId][i] holds the
@@ -154,27 +167,34 @@ function showCombo(divId, comboIdx, offset) {
   if (colored.length) Plotly.restyle(divId, {'marker.color': colored.map(i => c[i][3])}, colored.map(i => offset + i));
 }
 
-// Traces ahead of the 3 dynamic ones: one group once compacted, else one group per day.
+// Traces ahead of the dynamic ones: one group once compacted, else one group per day.
 function bakedCount(divId, cfg) {
   return COMBO_DATA[divId] ? cfg.tracesPerCombo : cfg.dates.length * cfg.tracesPerCombo;
 }
 
+// Indexes of the dynamic placeholder traces: everything after the baked ones.
+function dynamicIndexes(divId, cfg) {
+  const start = bakedCount(divId, cfg);
+  const total = document.getElementById(divId).data.length;
+  return Array.from({length: total - start}, (_, i) => start + i);
+}
+
 function showCompactZone(divId, cfg, zoneLabel, date) {
-  // Recomputes the 3 'dynamic' placeholder traces build_hourly_fig(compact_zones=True) added
-  // after the baked ones, and hides every baked trace so only the freshly-computed zone shows.
+  // Fills the 5 'dynamic' placeholder traces build_hourly_fig(compact_zones=True) added after
+  // the baked ones, and hides every baked trace so only the freshly-computed zone shows.
   const zoneData = COMPACT_ZONE_DATA[cfg.compactZoneData] && COMPACT_ZONE_DATA[cfg.compactZoneData][zoneLabel];
   if (!zoneData) return;
   const bakedTotal = bakedCount(divId, cfg);
-  const dynamicStart = bakedTotal;
-  const {hours, dayVals, prevVals, avgVals, prevDate} = zoneReferenceSeries(zoneData, date);
+  const hours = Array.from({length: 24}, (_, i) => i + 1);
+  const v = zonePriceView(zoneData, date);
   Plotly.restyle(divId, {visible: new Array(bakedTotal).fill(false)},
                   Array.from({length: bakedTotal}, (_, i) => i));
   Plotly.restyle(divId, {
-    x: [hours, hours, hours],
-    y: [avgVals, prevVals, dayVals],
-    name: ['7d Average', prevDate, date],
-    visible: [true, true, true]
-  }, [dynamicStart, dynamicStart + 1, dynamicStart + 2]);
+    x: [hours, hours, hours, hours, v.extremeX],
+    y: [v.low, v.high, v.prevVals, v.dayVals, v.extremeY],
+    name: ['7d low', 'Last 7 days range', v.prevDate, date, 'Day max / min'],
+    visible: [true, true, true, true, true]
+  }, dynamicIndexes(divId, cfg));
 }
 
 function showCompactSpreadZone(divId, cfg, zoneLabel, date) {
@@ -202,20 +222,19 @@ function showCompactSpreadZone(divId, cfg, zoneLabel, date) {
 }
 
 function showBakedZone(divId, cfg, dateIdx) {
-  // Restores the default zone's own pre-baked trace for the selected day, and hides the 3
+  // Restores the default zone's own pre-baked traces for the selected day, and hides the
   // dynamic placeholder traces in case a non-default zone had them showing.
+  const dynamic = dynamicIndexes(divId, cfg);
   if (COMBO_DATA[divId]) {
     showCombo(divId, dateIdx, 0);
-    const n = cfg.tracesPerCombo;
-    Plotly.restyle(divId, {visible: [false, false, false]}, [n, n + 1, n + 2]);
-    return;
+  } else {
+    const bakedTotal = cfg.dates.length * cfg.tracesPerCombo;
+    const visible = new Array(bakedTotal).fill(false);
+    const base = dateIdx * cfg.tracesPerCombo;
+    for (let k = 0; k < cfg.tracesPerCombo; k++) visible[base + k] = true;
+    Plotly.restyle(divId, {visible: visible}, Array.from({length: bakedTotal}, (_, i) => i));
   }
-  const bakedTotal = cfg.dates.length * cfg.tracesPerCombo;
-  const visible = new Array(bakedTotal).fill(false);
-  const base = dateIdx * cfg.tracesPerCombo;
-  for (let k = 0; k < cfg.tracesPerCombo; k++) visible[base + k] = true;
-  Plotly.restyle(divId, {visible: visible}, Array.from({length: bakedTotal}, (_, i) => i));
-  Plotly.restyle(divId, {visible: [false, false, false]}, [bakedTotal, bakedTotal + 1, bakedTotal + 2]);
+  Plotly.restyle(divId, {visible: dynamic.map(() => false)}, dynamic);
 }
 
 function applyFigSelection(divId) {
