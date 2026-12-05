@@ -70,6 +70,20 @@
   .naive-table td { color:#bbb; }
   .naive-table tr.model-row td { color:#eee; font-weight:600; }
   .caveat { color:#888; font-size:12px; max-width:760px; margin:0 0 8px; }
+  /* Folded explanations: one muted line until opened. */
+  .explain { max-width:760px; margin:4px 0 12px; }
+  .explain summary { cursor:pointer; color:#8a8a8a; font-size:12px; list-style:none; }
+  .explain summary::-webkit-details-marker { display:none; }
+  .explain summary::before { content:'\25B8  '; }
+  .explain[open] summary::before { content:'\25BE  '; }
+  .explain summary:hover { color:#ddd; }
+  .explain p, .explain ul { color:#888; font-size:12px; margin:6px 0 0; }
+  .explain .js-plotly-plot { max-width:none; }
+  details.explain:has(.js-plotly-plot) { max-width:none; }
+  .two-col { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.25fr); gap:36px; align-items:start; margin-top:12px; }
+  @media (max-width: 1100px) { .two-col { grid-template-columns:minmax(0, 1fr); } }
+  .stat-row.compact { margin:4px 0 12px; }
+  .stat-row.compact .stat-value { font-size:18px; }
   /* Spread Signal's hour-by-hour table: full width, numbers right-aligned in a monospace
      column, badges centered, a hover band to follow one hour across 12 columns. */
   .signal-table { width:100%; font-size:13px; margin-bottom:12px; table-layout:fixed; }

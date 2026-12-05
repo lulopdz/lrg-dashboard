@@ -23,6 +23,10 @@ function drawPendingPlots(tabEl) {
   ids.forEach(id => { const [d, l, c] = PENDING_PLOTS[id]; delete PENDING_PLOTS[id]; plotNow(id, d, l, c); });
   return ids;
 }
+// A chart inside a closed <details> is drawn at Plotly's default size; fit it when it opens.
+document.addEventListener('toggle', e => {
+  if (e.target.open) e.target.querySelectorAll('.js-plotly-plot').forEach(gd => Plotly.Plots.resize(gd));
+}, true);
 function isDrawn(divId) {
   const gd = document.getElementById(divId);
   return !!(gd && gd.data);
@@ -634,7 +638,6 @@ function applySignalDate() {
     const done = pickPnl.filter(v => v != null);
     if (done.length) text += ' · top ' + done.length + ': ' + done.filter(v => v > 0).length + '/' + done.length + ' right, $' + done.reduce((a, v) => a + v, 0).toFixed(0);
   } else if (date === latest) {
-    text += ' · pick a past day in the Day bar to see that signal scored against what cleared';
   }
   note.textContent = text;
 }
@@ -689,7 +692,7 @@ function applyForecastDate(tab) {
     const mae = pairs.reduce((s, [p, a]) => s + Math.abs(p - a), 0) / pairs.length;
     text += ' · realized MAE $' + mae.toFixed(1) + ' over ' + pairs.length + ' cleared hours';
   }
-  note.textContent = text + (isLive ? ' · pick a past day in the Day bar to see that forecast against what actually cleared' : '');
+  note.textContent = text;
 }
 
 function applyZoneChange() {
