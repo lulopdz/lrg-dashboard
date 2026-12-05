@@ -39,6 +39,7 @@ import pandas as pd
 from plotly.offline import get_plotlyjs_version
 
 from gate import SITE_LOCK, gate_html
+from theme import FONT_HEAD
 
 # The same plotly.js the other pages get from plotly.py's include_plotlyjs='cdn', so a visitor
 # downloads one bundle, not two (this was a hard-coded 3.0.1).
@@ -159,8 +160,7 @@ html = f"""<html>
 <meta charset="utf-8">
 <title>Simulator</title>
 <style>
-  body {{ background:#111; color:#eee; margin:0; padding:24px;
-    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }}
+  body {{ background:#111; color:#eee; margin:0; padding:24px; }}  /* font: theme.FONT_HEAD */
   a {{ color:#3498db; }}
   h1 {{ font-size:20px; margin:0 0 4px; }}
   h2 {{ font-size:15px; color:#ddd; margin:0 0 10px; }}
@@ -217,6 +217,7 @@ html = f"""<html>
   @media (max-width: 600px) {{ .mini-grid {{ grid-template-columns:1fr; }} }}
   .mini-tile {{ background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px; padding:12px 14px; }}
 </style>
+{FONT_HEAD}
 </head>
 <body>
 

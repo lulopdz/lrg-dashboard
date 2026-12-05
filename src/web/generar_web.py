@@ -50,7 +50,7 @@ from tabs.market import build_market_tabs
 from tabs.predict import build_predict_tabs
 from tabs.supply import build_supply_tab
 from tabs.weather import build_weather_tab
-from theme import TIER_COLORS
+from theme import FONT_HEAD, TIER_COLORS
 
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
 
@@ -221,6 +221,7 @@ def main():
 <style>
 {dashboard_css}
 </style>
+{FONT_HEAD}
 </head>
 <body>
 
