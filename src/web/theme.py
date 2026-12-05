@@ -71,13 +71,15 @@ SPREAD_HEIGHT = 520      # px for the Spread tab's 2-panel chart -- taller than 
 
 # Page font: Inter (Google Fonts), falling back to the system UI font if it can't load.
 # FONT_HEAD goes in every page's <head>, after its own <style>. Tabular figures ('tnum') make
-# every digit the same width, so numbers line up in tables and on axes. Plotly writes its own
-# font onto each chart text, hence the !important rule that brings the charts in line too.
+# every digit the same width, so numbers line up -- only in tables and charts, since Inter also
+# widens hyphens with it ('2026 - 12 - 04' in the date box). Plotly writes its own font onto
+# each chart text, hence the !important rule that brings the charts in line too.
 FONT_STACK = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif"
 FONT_HEAD = f"""<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-  body, button, select, input {{ font-family:{FONT_STACK}; font-feature-settings:'tnum' 1; }}
+  body, button, select, input {{ font-family:{FONT_STACK}; }}
+  table {{ font-feature-settings:'tnum' 1; }}
   .js-plotly-plot .plotly text {{ font-family:{FONT_STACK} !important; font-feature-settings:'tnum' 1; }}
 </style>"""
