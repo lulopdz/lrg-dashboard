@@ -46,9 +46,8 @@ TABLE_BUCKET_SIZE = 100  # $/MWh step size for the discrete table color scales
 PRICE_TABLES = {
     # White (cheap) to dark blue (expensive), $40 steps.
     'DAM': dict(edges=[-40, 0, 40, 80, 120, 160, 200], colors='Blues', white_text=False),
-    # Dark to a muted medium blue; edges from the last 90 days (long tails, 1 % of hours over $160).
-    'RTM': dict(edges=[-20, 0, 20, 35, 50, 65, 85, 110, 150, 180],
-                colors=[[0, '#151d28'], [1, '#4f86bf']], white_text=True),
+    # White (cheap) to dark red (expensive), $50 steps: longer tails than DAM (spikes past $300).
+    'RTM': dict(edges=[-50, 0, 50, 100, 150, 200, 250], colors='Reds', white_text=False),
 }
 PRICE_TABLE_NEGATIVE = '#2b7a78'  # muted teal
 TABLE_ROW_HEIGHT = 26    # px per date row in the hourly heatmap tables -- height scales with the row count instead of being fixed
