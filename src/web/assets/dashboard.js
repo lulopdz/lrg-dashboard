@@ -23,6 +23,13 @@ function drawPendingPlots(tabEl) {
   ids.forEach(id => { const [d, l, c] = PENDING_PLOTS[id]; delete PENDING_PLOTS[id]; plotNow(id, d, l, c); });
   return ids;
 }
+// Spread Signal's chart column shrinks or grows with the hour table beside it (filled in by
+// JS after the chart is drawn, and wider on past days): refit the chart whenever it does.
+document.addEventListener('DOMContentLoaded', () => {
+  const ro = new ResizeObserver(entries => entries.forEach(e =>
+    e.target.querySelectorAll('.js-plotly-plot').forEach(gd => { if (gd.data) Plotly.Plots.resize(gd); })));
+  document.querySelectorAll('.two-col > div:last-child').forEach(col => ro.observe(col));
+});
 // A chart inside a closed <details> is drawn at Plotly's default size; fit it when it opens.
 document.addEventListener('toggle', e => {
   if (e.target.open) e.target.querySelectorAll('.js-plotly-plot').forEach(gd => Plotly.Plots.resize(gd));
