@@ -37,14 +37,18 @@ TIER_COLORS = {
 }
 
 TABLE_BUCKET_SIZE = 100  # $/MWh step size for the discrete table color scales
-# DAM and RTM hourly tables: one fixed scale for both, so a colour is the same price on either
-# tab. Edges in $/MWh, chosen from the price distribution (median ~$45, 75th pct ~$70) so
-# every shade gets plenty of hours; the outer edges only bound the first and last band
-# (anything beyond takes the end colour). Negative prices get their own colour.
-PRICE_TABLE_EDGES = [-25, 0, 25, 40, 55, 75, 100, 150, 175]
-PRICE_TABLE_NEGATIVE = '#17a2b8'
-PRICE_TABLE_PALETTE = 'Inferno'  # dark = cheap, hot = expensive
-PRICE_TABLE_PALETTE_RANGE = (0.1, 0.7)  # the part of it used: dark enough for white cell text throughout
+# DAM and RTM hourly tables: fixed $/MWh band edges per market, so a colour always means the
+# same price on that tab. Chosen from the last 90 days (DAM: 80 % of hours $33-83, rarely
+# over $105; RTM: longer tails, 1 % over $160). The outer edges only bound the first and last
+# band (anything beyond takes the end colour). Negative prices get their own colour.
+PRICE_TABLE_EDGES = {
+    'DAM': [-20, 0, 30, 40, 50, 60, 75, 90, 105, 120],
+    'RTM': [-20, 0, 20, 35, 50, 65, 85, 110, 150, 180],
+}
+PRICE_TABLE_NEGATIVE = '#2b7a78'  # muted teal
+# One hue, dark (cheap) to a medium blue (expensive): calm on the dark page, and never light
+# enough that the white cell text gets hard to read.
+PRICE_TABLE_LOW, PRICE_TABLE_HIGH = '#151d28', '#4f86bf'
 TABLE_ROW_HEIGHT = 26    # px per date row in the hourly heatmap tables -- height scales with the row count instead of being fixed
 PROFILE_HEIGHT = 380     # px for every single-panel line chart (hourly profile + forecast tabs) -- one shared value so they read as one page
 SPREAD_HEIGHT = 520      # px for the Spread tab's 2-panel chart -- taller than a single panel needs

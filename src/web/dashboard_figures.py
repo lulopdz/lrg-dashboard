@@ -13,7 +13,7 @@ from dashboard_data import (
     dam, default_date_idx, default_idx, rtm, table_start_date, today_date, zones,
 )
 from theme import (
-    COLORS, PRICE_TABLE_EDGES, PRICE_TABLE_NEGATIVE, PRICE_TABLE_PALETTE, PRICE_TABLE_PALETTE_RANGE, PROFILE_HEIGHT, SPREAD_HEIGHT,
+    COLORS, PRICE_TABLE_HIGH, PRICE_TABLE_LOW, PRICE_TABLE_NEGATIVE, PROFILE_HEIGHT, SPREAD_HEIGHT,
     TABLE_BUCKET_SIZE, TABLE_ROW_HEIGHT, TIER_COLORS,
 )
 
@@ -103,17 +103,15 @@ def discrete_colorscale(zmin, zmax, palette, bucket_size=TABLE_BUCKET_SIZE):
     return scale
 
 
-def price_table_colorscale():
-    """The DAM/RTM table scale: one flat colour per band of PRICE_TABLE_EDGES, negative prices
-    in PRICE_TABLE_NEGATIVE and the rest stepping through PRICE_TABLE_PALETTE. Returns the
-    Heatmap settings (colorscale, zmin, zmax, colorbar ticks at the band edges, white cell
-    text: every band is dark enough for it, and Plotly's automatic text colour misjudges some)."""
-    edges = PRICE_TABLE_EDGES
+def price_table_colorscale(edges):
+    """A DAM/RTM table scale over `edges` (a PRICE_TABLE_EDGES entry): one flat colour per band,
+    negative prices in PRICE_TABLE_NEGATIVE and the rest stepping from PRICE_TABLE_LOW to
+    PRICE_TABLE_HIGH. Returns the Heatmap settings: colorscale, zmin, zmax, white cell text
+    (every band is dark enough for it) and colorbar ticks at the band edges."""
     zmin, zmax = edges[0], edges[-1]
     n_positive = len(edges) - 2  # bands from 0 up
-    lo, hi = PRICE_TABLE_PALETTE_RANGE
     colors = [PRICE_TABLE_NEGATIVE] + pcolors.sample_colorscale(
-        PRICE_TABLE_PALETTE, [lo + (hi - lo) * i / (n_positive - 1) for i in range(n_positive)])
+        [[0, PRICE_TABLE_LOW], [1, PRICE_TABLE_HIGH]], [i / (n_positive - 1) for i in range(n_positive)])
     scale = []
     for color, lo, hi in zip(colors, edges[:-1], edges[1:]):
         scale.append([(lo - zmin) / (zmax - zmin), color])
@@ -570,11 +568,11 @@ def build_analog_comparison_fig(meta):
 
 def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='location', value_col='lmp',
                      zones_list=None, default_zone_idx=None, colorbar_title='$/MWh',
-                     hover_label='Price', hover_prefix='$', hover_suffix='', polished=False, price_scale=False):
+                     hover_label='Price', hover_prefix='$', hover_suffix='', polished=False, price_edges=None):
     """Unaffected by the Day selector: always the rolling last TABLE_DAYS ending at today_date.
     polished=True drops the in-canvas title -- the zone dropdown already names the zone and
     the card heading above already says 'Hourly Table', so the title only repeated both.
-    price_scale=True (DAM and RTM) uses price_table_colorscale's fixed bands instead."""
+    price_edges (DAM and RTM: a PRICE_TABLE_EDGES entry) uses price_table_colorscale's fixed bands instead."""
     zones_list = zones_list if zones_list is not None else zones
     default_zone_idx = default_zone_idx if default_zone_idx is not None else default_idx
 
@@ -583,8 +581,8 @@ def build_table_fig(df, label, diverging=False, palette='YlOrRd', location_col='
 
     # Fixed range shared across zones (instead of auto-scaling per zone) so the same
     # color always means the same price/spread, and intensity highlights extremes.
-    if price_scale:
-        heatmap_kwargs = price_table_colorscale()
+    if price_edges:
+        heatmap_kwargs = price_table_colorscale(price_edges)
     elif diverging:
         zmax = df_table[value_col].abs().max()
         heatmap_kwargs = dict(colorscale=discrete_diverging_colorscale(), zmin=-zmax, zmax=zmax)
