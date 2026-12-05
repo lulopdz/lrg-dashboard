@@ -279,7 +279,11 @@ let currentTab = 'dam';
 <div class="global-day-bar">
   <div class="day-bar-left">
     <label><strong>Day</strong> (applies to DAM, RTM, Spread, the Weather/Load/Wind Forecasts, the DAM/RTM Forecast tabs and the Spread Signal):</label>
-    {date_input_html('global-date', 'applyAllFigs()', DAY_OPTION_STRS[default_date_idx])}
+    <span class="day-stepper">
+      <button type="button" class="day-step" onclick="stepDay(-1)" title="Previous day (← key)">&#9664;</button>
+      {date_input_html('global-date', 'applyAllFigs()', DAY_OPTION_STRS[default_date_idx])}
+      <button type="button" class="day-step" onclick="stepDay(1)" title="Next day (→ key)">&#9654;</button>
+    </span>
     <div id="tab-zone-group" class="controls">
       <label id="tab-zone-label">Zone:</label>
       <select id="tab-zone-select" onchange="applyZoneChange()">

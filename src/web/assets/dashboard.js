@@ -40,7 +40,32 @@ function setDateBounds(hist) {
   const days = hist ? Object.keys(hist).sort() : [];
   dateInput.min = days.length ? days[0] : DAY_RANGE[0];
   dateInput.max = days.length && days[days.length - 1] > DAY_RANGE[1] ? days[days.length - 1] : DAY_RANGE[1];
+  updateDayArrows();
 }
+
+// The ◀ ▶ buttons beside the Day bar (and the ← → keys): move the day by n, within the
+// picker's min/max, and redraw everything as if the day had been picked by hand.
+function stepDay(n) {
+  const dateInput = document.getElementById('global-date');
+  const next = addDays(dateInput.value, n);
+  if (next < dateInput.min || next > dateInput.max) return;
+  dateInput.value = next;
+  applyAllFigs();
+}
+function updateDayArrows() {
+  const dateInput = document.getElementById('global-date');
+  const [prev, next] = document.querySelectorAll('.day-step');
+  if (!dateInput || !prev) return;
+  prev.disabled = dateInput.value <= dateInput.min;
+  next.disabled = dateInput.value >= dateInput.max;
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target.closest && e.target.closest('input, select, textarea')) return;  // those use the arrows themselves
+  e.preventDefault();
+  stepDay(e.key === 'ArrowLeft' ? -1 : 1);
+});
 // Show a predict tab's panel for forecastZone; returns the ids of the charts drawn just now.
 function showZonePanel(tab) {
   const tabEl = document.getElementById('tab-' + tab);
@@ -393,6 +418,7 @@ function renderWeatherContext() {
 }
 
 function applyAllFigs() {
+  updateDayArrows();
   Object.keys(FIG_CONFIGS).forEach(applyFigSelection);
   updateSupplyTiles();
   renderWeatherContext();
@@ -573,6 +599,7 @@ function applyZoneChange() {
     const hist = zoneHistory(currentTab), dateInput = document.getElementById('global-date');
     setDateBounds(hist);
     if (!hist[dateInput.value]) dateInput.value = zoneLatest(currentTab) || dateInput.value;
+    updateDayArrows();
     if (FORECAST_TABS[currentTab]) applyForecastDate(currentTab);
     if (currentTab === 'spread-signal') applySignalDate();
     return;
@@ -607,4 +634,4 @@ function copyTableTSV(btn, plotlyDivId) {
 
 // This script block runs before the body, so the tiles it fills don't exist yet -- they start
 // as empty shells and get their first paint once the DOM is up.
-document.addEventListener('DOMContentLoaded', () => { updateSupplyTiles(); renderWeatherContext(); if (SIGNAL_BASE[forecastZone]) renderSignalTable(SIGNAL_BASE[forecastZone].latest); });
+document.addEventListener('DOMContentLoaded', () => { updateDayArrows(); updateSupplyTiles(); renderWeatherContext(); if (SIGNAL_BASE[forecastZone]) renderSignalTable(SIGNAL_BASE[forecastZone].latest); });
