@@ -147,24 +147,24 @@
         "tail_high_predicted_pct": 0.0
       },
       "pre_dam": {
-        "n_days": 64,
-        "n_hours": 1536,
+        "n_days": 65,
+        "n_hours": 1545,
         "first_day": "2026-09-24",
-        "last_day": "2026-12-09",
-        "mae": 16.04,
-        "rmse": 29.34,
-        "bias": 1.3,
-        "actual_std": 33.38,
+        "last_day": "2026-12-10",
+        "mae": 16.06,
+        "rmse": 29.42,
+        "bias": 1.19,
+        "actual_std": 33.49,
         "mae_by_hour": {
-          "1": 8.5,
+          "1": 8.4,
           "2": 8.5,
           "3": 6.7,
-          "4": 7.5,
-          "5": 8.5,
-          "6": 9.3,
+          "4": 7.4,
+          "5": 8.4,
+          "6": 9.2,
           "7": 13.7,
-          "8": 14.6,
-          "9": 17.4,
+          "8": 16.2,
+          "9": 17.3,
           "10": 14.2,
           "11": 15.4,
           "12": 15.3,
@@ -185,17 +185,17 @@
           "2026-09": 9.6,
           "2026-10": 16.0,
           "2026-11": 18.5,
-          "2026-12": 16.2
+          "2026-12": 16.3
         },
-        "analog_mae": 27.94,
-        "band_p10_p90_coverage": 72.2,
-        "band_width_mean": 42.7,
-        "band_n_days": 64,
-        "baseline_rt_eq_dam_pred_mae": 16.03,
-        "baseline_rt_eq_dam_real_mae": 14.04,
+        "analog_mae": 27.93,
+        "band_p10_p90_coverage": 72.3,
+        "band_width_mean": 42.6,
+        "band_n_days": 65,
+        "baseline_rt_eq_dam_pred_mae": 16.06,
+        "baseline_rt_eq_dam_real_mae": 14.08,
         "tail_low_actual_pct": 0.39,
         "tail_low_predicted_pct": 0.0,
-        "tail_high_actual_pct": 1.5,
+        "tail_high_actual_pct": 1.55,
         "tail_high_predicted_pct": 0.0
       },
       "pre_dam_reconstructed": {
@@ -304,24 +304,24 @@
         "derived_pnl_follow_sign": 1258.0
       },
       "pre_dam": {
-        "n_days": 64,
-        "n_hours": 1536,
+        "n_days": 65,
+        "n_hours": 1545,
         "first_day": "2026-09-24",
-        "last_day": "2026-12-09",
-        "mae": 14.64,
-        "rmse": 27.6,
-        "bias": -0.83,
-        "actual_std": 27.43,
+        "last_day": "2026-12-10",
+        "mae": 14.66,
+        "rmse": 27.68,
+        "bias": -0.72,
+        "actual_std": 27.53,
         "mae_by_hour": {
           "1": 8.5,
-          "2": 8.2,
+          "2": 8.1,
           "3": 6.4,
           "4": 7.9,
-          "5": 8.5,
-          "6": 8.7,
+          "5": 8.4,
+          "6": 8.6,
           "7": 13.1,
-          "8": 12.7,
-          "9": 16.1,
+          "8": 14.3,
+          "9": 15.9,
           "10": 10.8,
           "11": 12.3,
           "12": 11.4,
@@ -342,20 +342,20 @@
           "2026-09": 10.1,
           "2026-10": 15.3,
           "2026-11": 17.3,
-          "2026-12": 10.1
+          "2026-12": 10.5
         },
-        "analog_mae": 25.57,
+        "analog_mae": 25.55,
         "band_p10_p90_coverage": 77.0,
-        "band_width_mean": 42.7,
-        "band_n_days": 64,
-        "sign_hit_rate": 53.1,
-        "base_rate_pos": 58.1,
-        "pnl_follow_sign": 2980.0,
-        "pnl_always_gen": -330.0,
-        "pnl_optimal": 21571.0,
-        "derived_mae": 14.64,
-        "derived_sign_hit_rate": 53.1,
-        "derived_pnl_follow_sign": 2980.0
+        "band_width_mean": 42.6,
+        "band_n_days": 65,
+        "sign_hit_rate": 53.3,
+        "base_rate_pos": 57.8,
+        "pnl_follow_sign": 3152.0,
+        "pnl_always_gen": -513.0,
+        "pnl_optimal": 21755.0,
+        "derived_mae": 14.66,
+        "derived_sign_hit_rate": 53.3,
+        "derived_pnl_follow_sign": 3152.0
       },
       "pre_dam_reconstructed": {
         "n_days": 12,
@@ -628,23 +628,23 @@
         ]
       },
       "live": {
-        "n_days": 64,
-        "n_hours": 1536,
-        "base_rate_pos": 58.1,
-        "pnl_optimal": 21571.0,
-        "pnl_always_gen": -330.0,
+        "n_days": 65,
+        "n_hours": 1545,
+        "base_rate_pos": 57.8,
+        "pnl_optimal": 21755.0,
+        "pnl_always_gen": -513.0,
         "tiers": {
           "high": {
-            "n": 117,
-            "hit_rate": 60.7,
-            "pnl": 289.0,
-            "pnl_per_hour": 2.47
+            "n": 118,
+            "hit_rate": 60.2,
+            "pnl": 280.0,
+            "pnl_per_hour": 2.37
           },
           "low": {
-            "n": 1165,
-            "hit_rate": 49.4,
-            "pnl": 1061.0,
-            "pnl_per_hour": 0.91
+            "n": 1173,
+            "hit_rate": 49.8,
+            "pnl": 1235.0,
+            "pnl_per_hour": 1.05
           },
           "medium": {
             "n": 254,
@@ -662,9 +662,9 @@
           "n_load": 66
         },
         "rated": {
-          "n": 371,
-          "hit_rate": 56.6,
-          "pnl": 178.0
+          "n": 372,
+          "hit_rate": 56.5,
+          "pnl": 168.0
         },
         "watch": {
           "big_pos_watch": {
@@ -679,9 +679,9 @@
             "n_flagged": 24,
             "flagged_pct": 1.6,
             "precision": 12.5,
-            "recall": 6.7,
-            "base_rate": 2.9,
-            "n_events": 45
+            "recall": 6.5,
+            "base_rate": 3.0,
+            "n_events": 46
           },
           "sbg_watch": {
             "n_flagged": 11,
@@ -702,17 +702,17 @@
           },
           {
             "bin": "(0.5, 0.6]",
-            "n": 466,
+            "n": 472,
             "p_mean": 0.554,
-            "observed": 0.575,
-            "e_dart": -0.72
+            "observed": 0.568,
+            "e_dart": -0.8
           },
           {
             "bin": "(0.6, 0.7]",
-            "n": 434,
+            "n": 437,
             "p_mean": 0.652,
-            "observed": 0.604,
-            "e_dart": -1.34
+            "observed": 0.6,
+            "e_dart": -1.65
           },
           {
             "bin": "(0.7, 0.8]",
@@ -901,13 +901,13 @@
     "pre_dam": {
       "live": {
         "picks": {
-          "n_days": 64,
+          "n_days": 65,
           "n_trades": 202,
           "pnl": 878.0,
-          "pnl_per_day": 13.72,
+          "pnl_per_day": 13.51,
           "pnl_per_day_ci90": [
-            3.86,
-            23.33
+            4.52,
+            23.15
           ],
           "pnl_per_trade": 4.35,
           "hit_rate": 57.4,
@@ -923,13 +923,13 @@
           }
         },
         "picks_5": {
-          "n_days": 64,
+          "n_days": 65,
           "n_trades": 214,
           "pnl": 977.0,
-          "pnl_per_day": 15.27,
+          "pnl_per_day": 15.03,
           "pnl_per_day_ci90": [
-            4.85,
-            25.1
+            5.35,
+            24.99
           ],
           "pnl_per_trade": 4.57,
           "hit_rate": 57.9,
@@ -945,113 +945,113 @@
           }
         },
         "top5_fc": {
-          "n_days": 64,
-          "n_trades": 320,
-          "pnl": 1744.0,
-          "pnl_per_day": 27.26,
+          "n_days": 65,
+          "n_trades": 325,
+          "pnl": 1888.0,
+          "pnl_per_day": 29.05,
           "pnl_per_day_ci90": [
-            8.94,
-            47.25
+            11.05,
+            49.11
           ],
-          "pnl_per_trade": 5.45,
-          "hit_rate": 55.0,
+          "pnl_per_trade": 5.81,
+          "hit_rate": 55.7,
           "worst_hour": -95.0,
           "worst_day": -140.0,
           "max_drawdown": 200.0,
-          "pct_days_positive": 60.9,
+          "pct_days_positive": 61.5,
           "pnl_by_month": {
             "2026-09": 193.0,
             "2026-10": 1214.0,
             "2026-11": 389.0,
-            "2026-12": -51.0
+            "2026-12": 93.0
           }
         },
         "follow_sign": {
-          "n_days": 64,
-          "n_trades": 1536,
-          "pnl": 2980.0,
-          "pnl_per_day": 46.56,
+          "n_days": 65,
+          "n_trades": 1545,
+          "pnl": 3152.0,
+          "pnl_per_day": 48.5,
           "pnl_per_day_ci90": [
-            11.89,
-            80.03
+            14.12,
+            79.63
           ],
-          "pnl_per_trade": 1.94,
-          "hit_rate": 53.1,
+          "pnl_per_trade": 2.04,
+          "hit_rate": 53.3,
           "worst_hour": -260.0,
           "worst_day": -369.0,
           "max_drawdown": 401.0,
-          "pct_days_positive": 62.5,
+          "pct_days_positive": 63.1,
           "pnl_by_month": {
             "2026-09": 53.0,
             "2026-10": 2165.0,
             "2026-11": 1063.0,
-            "2026-12": -301.0
+            "2026-12": -129.0
           }
         },
         "always_gen": {
-          "n_days": 64,
-          "n_trades": 1536,
-          "pnl": -330.0,
-          "pnl_per_day": -5.15,
+          "n_days": 65,
+          "n_trades": 1545,
+          "pnl": -513.0,
+          "pnl_per_day": -7.89,
           "pnl_per_day_ci90": [
-            -47.17,
-            35.59
+            -47.63,
+            31.68
           ],
-          "pnl_per_trade": -0.21,
-          "hit_rate": 58.1,
+          "pnl_per_trade": -0.33,
+          "hit_rate": 57.8,
           "worst_hour": -338.0,
           "worst_day": -586.0,
           "max_drawdown": 2017.0,
-          "pct_days_positive": 48.4,
+          "pct_days_positive": 47.7,
           "pnl_by_month": {
             "2026-09": 75.0,
             "2026-10": -1651.0,
             "2026-11": 509.0,
-            "2026-12": 737.0
+            "2026-12": 554.0
           }
         },
         "gen_ex_evening": {
-          "n_days": 64,
-          "n_trades": 1344,
-          "pnl": 519.0,
-          "pnl_per_day": 8.1,
+          "n_days": 65,
+          "n_trades": 1353,
+          "pnl": 335.0,
+          "pnl_per_day": 5.16,
           "pnl_per_day_ci90": [
-            -21.91,
-            38.29
+            -24.24,
+            33.9
           ],
-          "pnl_per_trade": 0.39,
-          "hit_rate": 56.2,
+          "pnl_per_trade": 0.25,
+          "hit_rate": 55.9,
           "worst_hour": -260.0,
           "worst_day": -417.0,
           "max_drawdown": 1254.0,
-          "pct_days_positive": 46.9,
+          "pct_days_positive": 46.2,
           "pnl_by_month": {
             "2026-09": 243.0,
             "2026-10": -492.0,
             "2026-11": 213.0,
-            "2026-12": 554.0
+            "2026-12": 371.0
           }
         },
         "gen_top3_dam": {
-          "n_days": 64,
-          "n_trades": 192,
-          "pnl": -746.0,
-          "pnl_per_day": -11.65,
+          "n_days": 65,
+          "n_trades": 195,
+          "pnl": -899.0,
+          "pnl_per_day": -13.83,
           "pnl_per_day_ci90": [
-            -40.59,
-            15.78
+            -41.5,
+            11.87
           ],
-          "pnl_per_trade": -3.88,
-          "hit_rate": 72.4,
+          "pnl_per_trade": -4.61,
+          "hit_rate": 71.3,
           "worst_hour": -338.0,
           "worst_day": -488.0,
           "max_drawdown": 1553.0,
-          "pct_days_positive": 71.9,
+          "pct_days_positive": 70.8,
           "pnl_by_month": {
             "2026-09": -202.0,
             "2026-10": -1060.0,
             "2026-11": 308.0,
-            "2026-12": 208.0
+            "2026-12": 55.0
           }
         }
       },
