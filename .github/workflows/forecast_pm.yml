@@ -6,6 +6,11 @@ name: Forecast post-DAM
 # ("post_dam", para decidir exposición en tiempo real). Trae el DAM de mañana y el RT de hoy de
 # los reportes públicos de IESO -- son idénticos a los de GridStatus y no gastan cupo -- así que
 # esta corrida cuesta 0 requests. scorecard.py evalúa los dos vintages por separado.
+#
+# El disparo principal viene de afuera: ops/refresh_trigger.gs (Apps Script) lo lanza por
+# workflow_dispatch a las 14:15 hora de Ottawa. Desde el 09/12/2026 los dos crons de abajo llegaron
+# 9 a 14 h tarde todos los días, pasada la medianoche EST, y "decidir" los saltó: 4 días sin
+# post-DAM. Quedan solo como respaldo.
 on:
   workflow_dispatch:
   schedule:
