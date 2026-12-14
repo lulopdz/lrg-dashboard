@@ -154,8 +154,9 @@ means the point forecast is slightly positive while calls like this one have pai
 <details class="explain"><summary>How the ★ picks are chosen</summary>
 <p><strong>★ Top 5</strong>: the day's five hours to trade, ranked ★1 to ★5 (with less collateral, trade
 from ★1 down), each on the side of the DART forecast (<span class="pos">gen</span> above zero, <span class="neg">load</span>
-below): of the hours where the P(DART &gt; 0) classifier agrees with that side, the five with the largest forecast, none
-under $5 either way (so some days have fewer). On 106 days rebuilt walk-forward with the 9:00 inputs: $4.8–7.9/h at 1 MW,
+below): the five with the largest forecast either way, leaving out load hours where the P(DART &gt; 0) classifier
+disagrees (so a few days have fewer). No minimum size since 2026-12-13 (it was $5): small hours fill the slots that
+would sit empty. On 106 days rebuilt walk-forward with the 9:00 inputs: $4.8–7.9/h at 1 MW,
 right 64–72% of the time in all four zones; days before 2026-10-31 were archived with three. Live record in the archive
 table below. <strong>Result</strong> (past days): 1 MW P&amp;L on the forecast's side, dimmed outside the picks.</p></details>
 </div>

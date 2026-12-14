@@ -16,11 +16,20 @@ def test_top_picks_threshold_and_nan():
     pred = [4.99, -4.99, 5.0, -5.0, np.nan]
     p_pos = [0.9, 0.1, 0.8, 0.2, 0.9]
 
-    ranks = top_picks(pred, p_pos, n=N_PICKS, min_fc=MIN_FC)
+    ranks = top_picks(pred, p_pos, n=N_PICKS, min_fc=5.0)
     assert ranks[0] == 0
     assert ranks[1] == 0
     assert ranks[4] == 0
     assert set(ranks[[2, 3]]) == {1, 2}
+
+
+def test_top_picks_default_has_no_floor():
+    # Since 2026-12-13 small forecasts fill the empty slots; NaN hours stay out.
+    assert MIN_FC == 0.0
+    pred = [0.5, -1.0, 2.0, np.nan]
+    p_pos = [0.6, 0.3, 0.7, 0.9]
+    ranks = top_picks(pred, p_pos, n=N_PICKS)
+    assert ranks.tolist() == [3, 2, 1, 0]
 
 
 def test_top_picks_sign_alignment_asymmetry():

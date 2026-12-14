@@ -634,7 +634,7 @@ function applySignalDate() {
         + ' · <span class="' + (res > 0 ? 'pos' : 'neg') + '">' + (res > 0 ? '✓ ' : '✗ ') + (res >= 0 ? '+' : '−') + '$' + Math.abs(res).toFixed(0) + '</span>';
     return '<div class="pick ' + (gen ? 'gen' : 'load') + '"><div class="pick-head">★' + p.r + ' · HE' + p.h + '</div>'
       + '<div class="pick-side ' + (gen ? 'pos' : 'neg') + '">Virtual ' + (gen ? 'gen' : 'load') + '</div><div class="pick-sub">' + sub + '</div></div>';
-  }).join('') : '<div class="none">No top hours this day: no hour where the forecast is $5 or more and the classifier agrees on its side.</div>';
+  }).join('') : '<div class="none">No top hours this day: no gen-side forecast, and the classifier disagrees with every load-side one.</div>';
   let text = (day.backfilled ? 'Walk-forward reconstruction (built ' + day.generated + ')' : 'Generated ' + day.generated);
   const cleared = act ? act.filter(v => v != null).length : 0;
   if (cleared) {
