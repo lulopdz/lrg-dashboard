@@ -1,16 +1,16 @@
 {
   "zone": "TORONTO",
-  "target_date": "2026-12-22",
+  "target_date": "2026-12-23",
   "vintage": "post_dam",
-  "generated_at": "2026-12-22T00:29:41.672102+00:00",
+  "generated_at": "2026-12-22T23:00:33.503159+00:00",
   "backfilled": false,
   "big_threshold": 40,
   "watch_lift": 2.0,
   "base_rates": {
     "pos": 64.8,
-    "big_pos": 9.7,
+    "big_pos": 9.6,
     "big_neg": 8.4,
-    "low_rt": 2.9
+    "low_rt": 2.8
   },
   "backtest": {
     "days": 60,
@@ -18,103 +18,103 @@
     "n_hours": 721,
     "bins_hours": 1441,
     "base_rate_pos": 64.8,
-    "hit_rate_all": 40.2,
-    "pnl_all": 147.85,
-    "n_rated": 103,
-    "hit_rate_rated": 68.0,
-    "pnl_rated": 778.47,
-    "n_high": 103,
-    "hit_rate_high": 68.0,
-    "pnl_high": 778.47,
-    "optimal_pnl": 8452.62,
-    "always_gen_pnl": 1710.84,
-    "always_load_pnl": -1710.84,
+    "hit_rate_all": 41.3,
+    "pnl_all": 121.35,
+    "n_rated": 120,
+    "hit_rate_rated": 69.2,
+    "pnl_rated": 770.54,
+    "n_high": 120,
+    "hit_rate_high": 69.2,
+    "pnl_high": 770.54,
+    "optimal_pnl": 8427.3,
+    "always_gen_pnl": 1668.28,
+    "always_load_pnl": -1668.28,
     "brier_skill": {
-      "pos": -0.19,
-      "big_pos": 0.408,
-      "big_neg": 0.071,
-      "low_rt": 0.646
+      "pos": -0.178,
+      "big_pos": 0.419,
+      "big_neg": 0.072,
+      "low_rt": -0.414
     },
     "bins": [
       {
         "lo": 0.0,
         "hi": 0.35,
-        "n": 158,
+        "n": 155,
         "call": "DART < 0",
-        "e_dart": -0.16,
-        "se": 1.12,
-        "hit_rate": 41.1,
-        "pnl": 25.34,
-        "edge": 0.16,
+        "e_dart": -1.31,
+        "se": 1.38,
+        "hit_rate": 42.6,
+        "pnl": 203.56,
+        "edge": 1.31,
         "tier": "low"
       },
       {
         "lo": 0.35,
         "hi": 0.5,
-        "n": 486,
+        "n": 476,
         "call": "DART < 0",
-        "e_dart": -0.43,
-        "se": 0.73,
-        "hit_rate": 41.6,
-        "pnl": 207.33,
-        "edge": 0.43,
+        "e_dart": -0.34,
+        "se": 0.65,
+        "hit_rate": 42.2,
+        "pnl": 162.87,
+        "edge": 0.34,
         "tier": "low"
       },
       {
         "lo": 0.5,
         "hi": 0.65,
-        "n": 511,
+        "n": 506,
         "call": "DART > 0",
-        "e_dart": 0.95,
-        "se": 1.16,
-        "hit_rate": 62.8,
-        "pnl": 486.05,
-        "edge": 0.95,
+        "e_dart": 0.83,
+        "se": 1.15,
+        "hit_rate": 62.6,
+        "pnl": 420.36,
+        "edge": 0.83,
         "tier": "low"
       },
       {
         "lo": 0.65,
         "hi": 0.8,
-        "n": 250,
+        "n": 275,
         "call": "DART > 0",
-        "e_dart": 8.13,
-        "se": 1.88,
-        "hit_rate": 68.8,
-        "pnl": 2032.98,
-        "edge": 8.13,
+        "e_dart": 6.76,
+        "se": 2.03,
+        "hit_rate": 70.9,
+        "pnl": 1860.15,
+        "edge": 6.76,
         "tier": "high"
       },
       {
         "lo": 0.8,
         "hi": 1.0,
-        "n": 36,
+        "n": 29,
         "call": "DART > 0",
-        "e_dart": 6.21,
-        "se": 8.7,
-        "hit_rate": 77.8,
-        "pnl": 223.66,
-        "edge": 6.21,
-        "tier": "low"
+        "e_dart": 14.86,
+        "se": 5.32,
+        "hit_rate": 72.4,
+        "pnl": 430.87,
+        "edge": 14.86,
+        "tier": "high"
       }
     ],
     "watch": {
       "big_pos": {
-        "threshold": 0.0658,
-        "n_flagged": 7,
-        "precision": 42.9,
-        "recall": 23.1,
+        "threshold": 0.0923,
+        "n_flagged": 26,
+        "precision": 30.8,
+        "recall": 61.5,
         "base_rate": 1.8
       },
       "big_neg": {
-        "threshold": 0.1682,
-        "n_flagged": 23,
+        "threshold": 0.1679,
+        "n_flagged": 13,
         "precision": 0.0,
         "recall": 0.0,
         "base_rate": 2.8
       },
       "low_rt": {
-        "threshold": 0.0571,
-        "n_flagged": 7,
+        "threshold": 0.057,
+        "n_flagged": 25,
         "precision": 0.0,
         "recall": null,
         "base_rate": 0.0
@@ -123,106 +123,126 @@
   },
   "top_hours": [
     {
-      "hour": 5,
+      "hour": 19,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 72.4
     },
     {
-      "hour": 7,
+      "hour": 18,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 72.4
     },
     {
-      "hour": 9,
+      "hour": 1,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
+    },
+    {
+      "hour": 3,
+      "call": "DART > 0",
+      "confidence": 70.9
+    },
+    {
+      "hour": 2,
+      "call": "DART > 0",
+      "confidence": 70.9
+    },
+    {
+      "hour": 8,
+      "call": "DART > 0",
+      "confidence": 70.9
     },
     {
       "hour": 10,
       "call": "DART > 0",
-      "confidence": 68.8
-    },
-    {
-      "hour": 11,
-      "call": "DART > 0",
-      "confidence": 68.8
-    },
-    {
-      "hour": 12,
-      "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
     },
     {
       "hour": 13,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
     },
     {
       "hour": 14,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
     },
     {
-      "hour": 15,
+      "hour": 11,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
+    },
+    {
+      "hour": 12,
+      "call": "DART > 0",
+      "confidence": 70.9
     },
     {
       "hour": 16,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
+    },
+    {
+      "hour": 15,
+      "call": "DART > 0",
+      "confidence": 70.9
     },
     {
       "hour": 17,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
     },
     {
       "hour": 20,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
     },
     {
       "hour": 21,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
+    },
+    {
+      "hour": 22,
+      "call": "DART > 0",
+      "confidence": 70.9
     },
     {
       "hour": 23,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
     },
     {
       "hour": 24,
       "call": "DART > 0",
-      "confidence": 68.8
+      "confidence": 70.9
     }
   ],
   "picks": [
     {
-      "hour": 9,
+      "hour": 13,
       "side": "gen",
-      "dart_forecast": 13.78
-    },
-    {
-      "hour": 18,
-      "side": "gen",
-      "dart_forecast": 9.88
+      "dart_forecast": 9.31
     },
     {
       "hour": 8,
       "side": "gen",
-      "dart_forecast": 9.7
+      "dart_forecast": 8.34
+    },
+    {
+      "hour": 14,
+      "side": "gen",
+      "dart_forecast": 7.55
+    },
+    {
+      "hour": 20,
+      "side": "gen",
+      "dart_forecast": 6.36
     },
     {
       "hour": 19,
       "side": "gen",
-      "dart_forecast": 9.24
-    },
-    {
-      "hour": 12,
-      "side": "gen",
-      "dart_forecast": 8.07
+      "dart_forecast": 5.71
     }
   ],
   "missing_input_hours": 0,
