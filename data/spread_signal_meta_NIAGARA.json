@@ -1,8 +1,8 @@
 {
   "zone": "NIAGARA",
-  "target_date": "2026-12-24",
+  "target_date": "2026-12-25",
   "vintage": "post_dam",
-  "generated_at": "2026-12-23T22:53:05.632254+00:00",
+  "generated_at": "2026-12-24T22:49:25.578197+00:00",
   "backfilled": false,
   "big_threshold": 40,
   "watch_lift": 2.0,
@@ -10,7 +10,7 @@
     "pos": 63.5,
     "big_pos": 8.0,
     "big_neg": 8.0,
-    "low_rt": 2.9
+    "low_rt": 2.8
   },
   "backtest": {
     "days": 60,
@@ -18,135 +18,141 @@
     "n_hours": 721,
     "bins_hours": 1441,
     "base_rate_pos": 63.5,
-    "hit_rate_all": 53.4,
-    "pnl_all": 917.08,
-    "n_rated": 13,
-    "hit_rate_rated": 69.2,
-    "pnl_rated": -142.82,
-    "n_high": 13,
-    "hit_rate_high": 69.2,
-    "pnl_high": -142.82,
-    "optimal_pnl": 7208.64,
-    "always_gen_pnl": 1144.62,
-    "always_load_pnl": -1144.62,
+    "hit_rate_all": 52.1,
+    "pnl_all": 363.86,
+    "n_rated": 0,
+    "hit_rate_rated": null,
+    "pnl_rated": 0.0,
+    "n_high": 0,
+    "hit_rate_high": null,
+    "pnl_high": 0.0,
+    "optimal_pnl": 6738.26,
+    "always_gen_pnl": 1050.48,
+    "always_load_pnl": -1050.48,
     "brier_skill": {
-      "pos": -0.181,
-      "big_pos": 0.544,
-      "big_neg": 0.032,
-      "low_rt": -0.016
+      "pos": -0.177,
+      "big_pos": 0.646,
+      "big_neg": 0.068,
+      "low_rt": -0.067
     },
     "bins": [
       {
         "lo": 0.0,
         "hi": 0.35,
-        "n": 187,
+        "n": 172,
         "call": "DART > 0",
-        "e_dart": 0.88,
-        "se": 0.84,
-        "hit_rate": 61.5,
-        "pnl": 164.52,
-        "edge": 0.88,
+        "e_dart": 0.34,
+        "se": 1.06,
+        "hit_rate": 64.0,
+        "pnl": 58.65,
+        "edge": 0.34,
         "tier": "low"
       },
       {
         "lo": 0.35,
         "hi": 0.5,
-        "n": 539,
-        "call": "DART < 0",
-        "e_dart": -0.23,
-        "se": 0.62,
-        "hit_rate": 43.2,
-        "pnl": 121.35,
-        "edge": 0.23,
+        "n": 550,
+        "call": "DART > 0",
+        "e_dart": 0.62,
+        "se": 0.55,
+        "hit_rate": 59.3,
+        "pnl": 340.72,
+        "edge": 0.62,
         "tier": "low"
       },
       {
         "lo": 0.5,
         "hi": 0.65,
-        "n": 474,
+        "n": 470,
         "call": "DART > 0",
-        "e_dart": 1.54,
-        "se": 0.87,
-        "hit_rate": 63.7,
-        "pnl": 730.9,
-        "edge": 1.54,
+        "e_dart": 1.02,
+        "se": 0.92,
+        "hit_rate": 60.4,
+        "pnl": 479.87,
+        "edge": 1.02,
         "tier": "low"
       },
       {
         "lo": 0.65,
         "hi": 0.8,
-        "n": 190,
+        "n": 202,
         "call": "DART > 0",
-        "e_dart": 5.46,
-        "se": 2.85,
-        "hit_rate": 72.1,
-        "pnl": 1038.26,
-        "edge": 5.46,
-        "tier": "low"
+        "e_dart": 5.74,
+        "se": 2.64,
+        "hit_rate": 72.8,
+        "pnl": 1158.96,
+        "edge": 5.74,
+        "tier": "high"
       },
       {
         "lo": 0.8,
         "hi": 1.0,
-        "n": 51,
+        "n": 47,
         "call": "DART > 0",
-        "e_dart": 14.73,
-        "se": 6.16,
-        "hit_rate": 86.3,
-        "pnl": 751.01,
-        "edge": 14.73,
-        "tier": "high"
+        "e_dart": 12.36,
+        "se": 6.86,
+        "hit_rate": 78.7,
+        "pnl": 580.93,
+        "edge": 12.36,
+        "tier": "low"
       }
     ],
     "watch": {
       "big_pos": {
-        "threshold": 0.1392,
-        "n_flagged": 16,
-        "precision": 25.0,
+        "threshold": 0.1468,
+        "n_flagged": 13,
+        "precision": 23.1,
         "recall": 100.0,
-        "base_rate": 0.6
+        "base_rate": 0.4
       },
       "big_neg": {
-        "threshold": 0.1596,
-        "n_flagged": 34,
-        "precision": 0.0,
-        "recall": 0.0,
-        "base_rate": 2.5
+        "threshold": 0.1593,
+        "n_flagged": 36,
+        "precision": 2.8,
+        "recall": 6.2,
+        "base_rate": 2.2
       },
       "low_rt": {
-        "threshold": 0.0571,
-        "n_flagged": 6,
-        "precision": 0.0,
-        "recall": null,
-        "base_rate": 0.0
+        "threshold": 0.3204,
+        "n_flagged": 49,
+        "precision": 6.1,
+        "recall": 100.0,
+        "base_rate": 0.4
       }
     }
   },
-  "top_hours": [],
-  "picks": [
-    {
-      "hour": 19,
-      "side": "gen",
-      "dart_forecast": 3.79
-    },
+  "top_hours": [
     {
       "hour": 18,
-      "side": "gen",
-      "dart_forecast": 3.17
-    },
+      "call": "DART > 0",
+      "confidence": 72.8
+    }
+  ],
+  "picks": [
     {
-      "hour": 1,
-      "side": "gen",
-      "dart_forecast": 2.63
-    },
-    {
-      "hour": 5,
+      "hour": 15,
       "side": "load",
-      "dart_forecast": -2.05
+      "dart_forecast": -34.02
     },
     {
-      "hour": 3,
-      "side": "gen",
-      "dart_forecast": 1.91
+      "hour": 16,
+      "side": "load",
+      "dart_forecast": -26.12
+    },
+    {
+      "hour": 8,
+      "side": "load",
+      "dart_forecast": -26.09
+    },
+    {
+      "hour": 14,
+      "side": "load",
+      "dart_forecast": -21.18
+    },
+    {
+      "hour": 13,
+      "side": "load",
+      "dart_forecast": -17.37
     }
   ],
   "missing_input_hours": 0,
