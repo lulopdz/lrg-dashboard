@@ -1,55 +1,129 @@
 {
   "zone": "OTTAWA",
-  "target_date": "2026-12-25",
+  "target_date": "2026-12-26",
   "vintage": "post_dam",
   "reconstruction": false,
-  "generated_at": "2026-12-24T22:49:10.021400+00:00",
+  "generated_at": "2026-12-25T22:49:33.103306+00:00",
   "missing_input_hours": 0,
   "missing_input_cols": {},
-  "analog_date": "2025-11-27",
-  "analog_distance": 2.1118760039710245,
+  "analog_date": "2026-04-04",
+  "analog_distance": 1.0029333697125846,
   "analog_comparison": [
     {
       "label": "Ontario load forecast",
       "unit": "MW",
       "weight": 2.0,
-      "target": 15941.0,
-      "analog": 17772.625
+      "target": 15689.75,
+      "analog": 15071.875
     },
     {
       "label": "SE Ontario load forecast",
       "unit": "MW",
       "weight": 2.0,
-      "target": 8631.25,
-      "analog": 9499.416666666666
+      "target": 8456.541666666666,
+      "analog": 8087.125
     },
     {
       "label": "Wind generation forecast",
       "unit": "MW",
       "weight": 2.0,
-      "target": 1425.1166666666668,
-      "analog": 1274.3875
+      "target": 1037.6375,
+      "analog": 897.5833333333334
     },
     {
       "label": "Temperature",
       "unit": "\u00b0C",
       "weight": 1.5,
-      "target": 0.10058333786825341,
-      "analog": 1.4172499933333336
+      "target": 1.3714166258772214,
+      "analog": 2.1234999833333332
     },
     {
       "label": "Max temperature",
       "unit": "\u00b0C",
       "weight": 1.5,
-      "target": 0.9610000252723694,
-      "analog": 3.161
+      "target": 4.060999870300293,
+      "analog": 3.5609999
     },
     {
       "label": "Wind speed",
       "unit": "m/s",
       "weight": 1.0,
-      "target": 5.404693712790807,
-      "analog": 4.627674683333333
+      "target": 4.945108378926913,
+      "analog": 4.560898133333334
+    },
+    {
+      "label": "Precipitation",
+      "unit": "mm",
+      "weight": 1.0,
+      "target": 0.0,
+      "analog": 0.075
+    },
+    {
+      "label": "Snowfall",
+      "unit": "cm",
+      "weight": 1.0,
+      "target": 0.0,
+      "analog": 0.0
+    },
+    {
+      "label": "Humidity",
+      "unit": "%",
+      "weight": 1.0,
+      "target": 82.08333333333333,
+      "analog": 81.83333333333333
+    },
+    {
+      "label": "Solar radiation",
+      "unit": "W/m\u00b2",
+      "weight": 1.0,
+      "target": 70.41666666666667,
+      "analog": 85.54166666666667
+    }
+  ],
+  "analog_date_2": "2026-03-08",
+  "analog_distance_2": 1.2387738995493844,
+  "analog_comparison_2": [
+    {
+      "label": "Ontario load forecast",
+      "unit": "MW",
+      "weight": 2.0,
+      "target": 15689.75,
+      "analog": 15228.5
+    },
+    {
+      "label": "SE Ontario load forecast",
+      "unit": "MW",
+      "weight": 2.0,
+      "target": 8456.541666666666,
+      "analog": 8180.625
+    },
+    {
+      "label": "Wind generation forecast",
+      "unit": "MW",
+      "weight": 2.0,
+      "target": 1037.6375,
+      "analog": 1071.1041666666667
+    },
+    {
+      "label": "Temperature",
+      "unit": "\u00b0C",
+      "weight": 1.5,
+      "target": 1.3714166258772214,
+      "analog": 5.681833375
+    },
+    {
+      "label": "Max temperature",
+      "unit": "\u00b0C",
+      "weight": 1.5,
+      "target": 4.060999870300293,
+      "analog": 10.161
+    },
+    {
+      "label": "Wind speed",
+      "unit": "m/s",
+      "weight": 1.0,
+      "target": 4.945108378926913,
+      "analog": 4.2906880166666665
     },
     {
       "label": "Precipitation",
@@ -63,131 +137,57 @@
       "unit": "cm",
       "weight": 1.0,
       "target": 0.0,
-      "analog": 0.005833333333333334
-    },
-    {
-      "label": "Humidity",
-      "unit": "%",
-      "weight": 1.0,
-      "target": 76.54166666666667,
-      "analog": 73.66666666666667
-    },
-    {
-      "label": "Solar radiation",
-      "unit": "W/m\u00b2",
-      "weight": 1.0,
-      "target": 51.708333333333336,
-      "analog": 46.083333333333336
-    }
-  ],
-  "analog_date_2": "2025-11-28",
-  "analog_distance_2": 2.3142383515705998,
-  "analog_comparison_2": [
-    {
-      "label": "Ontario load forecast",
-      "unit": "MW",
-      "weight": 2.0,
-      "target": 15941.0,
-      "analog": 17850.083333333332
-    },
-    {
-      "label": "SE Ontario load forecast",
-      "unit": "MW",
-      "weight": 2.0,
-      "target": 8631.25,
-      "analog": 9563.541666666666
-    },
-    {
-      "label": "Wind generation forecast",
-      "unit": "MW",
-      "weight": 2.0,
-      "target": 1425.1166666666668,
-      "analog": 1116.1000000000001
-    },
-    {
-      "label": "Temperature",
-      "unit": "\u00b0C",
-      "weight": 1.5,
-      "target": 0.10058333786825341,
-      "analog": -2.02025004
-    },
-    {
-      "label": "Max temperature",
-      "unit": "\u00b0C",
-      "weight": 1.5,
-      "target": 0.9610000252723694,
-      "analog": -0.089
-    },
-    {
-      "label": "Wind speed",
-      "unit": "m/s",
-      "weight": 1.0,
-      "target": 5.404693712790807,
-      "analog": 5.174820191666666
-    },
-    {
-      "label": "Precipitation",
-      "unit": "mm",
-      "weight": 1.0,
-      "target": 0.0,
-      "analog": 0.0
-    },
-    {
-      "label": "Snowfall",
-      "unit": "cm",
-      "weight": 1.0,
-      "target": 0.0,
       "analog": 0.0
     },
     {
       "label": "Humidity",
       "unit": "%",
       "weight": 1.0,
-      "target": 76.54166666666667,
-      "analog": 75.54166666666667
+      "target": 82.08333333333333,
+      "analog": 77.45833333333333
     },
     {
       "label": "Solar radiation",
       "unit": "W/m\u00b2",
       "weight": 1.0,
-      "target": 51.708333333333336,
-      "analog": 54.208333333333336
+      "target": 70.41666666666667,
+      "analog": 94.875
     }
   ],
   "recommended_hour": {
-    "hour": 4,
-    "expected_error": 5.4372073602403646
+    "hour": 3,
+    "expected_error": 5.590729886060056
   },
   "backtest": {
     "n_test_hours": 505,
-    "model_mae": 13.791485285157103,
-    "model_rmse": 18.152454924129845,
-    "naive_mae": 20.005859360936093,
+    "model_mae": 13.051247730045848,
+    "model_rmse": 17.89208459978481,
+    "naive_mae": 19.407405565556555,
     "hourly_mae": {
-      "1": 6.950887155348262,
-      "2": 6.328943774487418,
-      "3": 5.442710369872245,
-      "4": 5.4372073602403646,
-      "5": 7.555886313992462,
-      "6": 10.753513435324473,
-      "7": 12.237033915628118,
-      "8": 22.530451479377923,
-      "9": 13.06537854993163,
-      "10": 12.554894401505484,
-      "11": 12.885247511963582,
-      "12": 12.762267235099644,
-      "13": 18.346620969399382,
-      "14": 11.868211808324745,
-      "15": 17.581317275709566,
-      "16": 17.66988424422902,
-      "17": 14.727320817650781,
-      "18": 22.707459728218247,
-      "19": 20.368764673954537,
-      "20": 17.109525897253228,
-      "21": 15.392878873581546,
-      "22": 20.313524142380565,
-      "23": 13.926051460095147,
-      "24": 12.435101853416686
+      "1": 6.293920122674855,
+      "2": 5.634300727433942,
+      "3": 5.590729886060056,
+      "4": 5.74433631512265,
+      "5": 6.577821676933998,
+      "6": 9.044693624545127,
+      "7": 11.251086577229822,
+      "8": 22.81801653026138,
+      "9": 13.790231046983886,
+      "10": 13.05875783460857,
+      "11": 14.208144242000163,
+      "12": 14.217262347937353,
+      "13": 16.858690696905153,
+      "14": 12.114716007804542,
+      "15": 16.397999624791495,
+      "16": 18.15646164158552,
+      "17": 15.272280695841259,
+      "18": 21.72556663766402,
+      "19": 16.58235705757391,
+      "20": 14.670234387332247,
+      "21": 13.685363645147286,
+      "22": 18.783072781384313,
+      "23": 10.806534309248848,
+      "24": 9.84160362946825
     }
   },
   "directional_backtest": null,
